@@ -53,6 +53,29 @@ describe('buildListingTexts', () => {
     expect(buildListingTexts({ ...base, floor: 1 }).hy.description).toContain('1-ին հարկ');
   });
 
+  it('reads as prose in Armenian', () => {
+    expect(buildListingTexts(base).hy.description).toBe(
+      'Վաճառվում է 3 սենյականոց բնակարան Արաբկիրում՝ Կոմիտաս փողոց 12 հասցեում։ ' +
+        'Մակերեսը 84.5 քմ է։ Բնակարանը գտնվում է 1978 թվականին կառուցված 9 հարկանի քարե շենքի 4-րդ հարկում։ ' +
+        'Բնակարանում արված է եվրովերանորոգում։ ' +
+        'Առաստաղի բարձրությունը 2.9 մ է, ջեռուցումը՝ անհատական գազի կաթսայով։ ' +
+        'Կա վերելակ, 2 պատշգամբ և պահեստ։ ' +
+        'Սեփականության փաստաթղթերը ստուգված են։ Գինը սակարկելի է։',
+    );
+  });
+
+  it('declines Armenian place names and leaves out what is not there', () => {
+    const { description } = buildListingTexts({
+      ...base,
+      district: { ...base.district, nameHy: 'Մալաթիա-Սեբաստիա' },
+      hasElevator: false,
+      balconyCount: 0,
+      hasStorage: false,
+    }).hy;
+    expect(description).toContain('Մալաթիա-Սեբաստիայում');
+    expect(description).not.toContain('Կա ');
+  });
+
   it('formats whole areas without decimals', () => {
     expect(buildListingTexts({ ...base, totalArea: 90 }).en.title).toContain('90 m²');
   });

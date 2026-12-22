@@ -39,38 +39,61 @@ export interface ListingTextInput {
   houseNumber: string;
 }
 
-type Vocabulary<K extends string> = Readonly<Record<K, Readonly<Record<Locale, string>>>>;
+type Vocabulary<K extends string> = Readonly<Record<K, Readonly<Record<'ru' | 'en', string>>>>;
 
 const BUILDING_TYPE_LABEL: Vocabulary<BuildingType> = {
-  STONE: { hy: 'քարե շենք', ru: 'каменный дом', en: 'stone building' },
-  PANEL: { hy: 'պանելային շենք', ru: 'панельный дом', en: 'panel building' },
-  MONOLITH: { hy: 'մոնոլիտ շենք', ru: 'монолитный дом', en: 'monolith building' },
-  KHRUSHCHYOVKA: { hy: 'խրուշչովկա', ru: 'хрущёвка', en: 'Khrushchyovka-era building' },
-  STALINKA: { hy: 'ստալինկա', ru: 'сталинка', en: 'Stalin-era building' },
-  NEW_BUILD: { hy: 'նորակառույց', ru: 'новостройка', en: 'new build' },
+  STONE: { ru: 'каменный дом', en: 'stone building' },
+  PANEL: { ru: 'панельный дом', en: 'panel building' },
+  MONOLITH: { ru: 'монолитный дом', en: 'monolith building' },
+  KHRUSHCHYOVKA: { ru: 'хрущёвка', en: 'Khrushchyovka-era building' },
+  STALINKA: { ru: 'сталинка', en: 'Stalin-era building' },
+  NEW_BUILD: { ru: 'новостройка', en: 'new build' },
 };
 
 const CONDITION_LABEL: Vocabulary<Condition> = {
-  NEEDS_REPAIR: { hy: 'վերանորոգման կարիք ունի', ru: 'требует ремонта', en: 'needs renovation' },
-  OLD_RENOVATION: { hy: 'հին վերանորոգում', ru: 'старый ремонт', en: 'dated renovation' },
-  GOOD: { hy: 'լավ վիճակ', ru: 'хорошее состояние', en: 'good condition' },
-  EURO_RENOVATION: { hy: 'եվրովերանորոգում', ru: 'евроремонт', en: 'European-style renovation' },
+  NEEDS_REPAIR: { ru: 'требует ремонта', en: 'needs renovation' },
+  OLD_RENOVATION: { ru: 'старый ремонт', en: 'dated renovation' },
+  GOOD: { ru: 'хорошее состояние', en: 'good condition' },
+  EURO_RENOVATION: { ru: 'евроремонт', en: 'European-style renovation' },
   DESIGNER: {
-    hy: 'դիզայներական վերանորոգում',
     ru: 'дизайнерский ремонт',
     en: 'designer renovation',
   },
 };
 
 const HEATING_LABEL: Vocabulary<HeatingType> = {
-  CENTRAL_GAS: { hy: 'կենտրոնական գազային', ru: 'центральное газовое', en: 'central gas' },
+  CENTRAL_GAS: { ru: 'центральное газовое', en: 'central gas' },
   INDIVIDUAL_GAS_BOILER: {
-    hy: 'անհատական գազի կաթսա',
     ru: 'индивидуальный газовый котёл',
     en: 'individual gas boiler',
   },
-  ELECTRIC: { hy: 'էլեկտրական', ru: 'электрическое', en: 'electric' },
-  NONE: { hy: 'բացակայում է', ru: 'отсутствует', en: 'none' },
+  ELECTRIC: { ru: 'электрическое', en: 'electric' },
+  NONE: { ru: 'отсутствует', en: 'none' },
+};
+
+/** The building as the owner of a floor: "9 հարկանի քարե շենքի 4-րդ հարկում". */
+const ARMENIAN_BUILDING: Readonly<Record<BuildingType, string>> = {
+  STONE: 'քարե շենքի',
+  PANEL: 'պանելային շենքի',
+  MONOLITH: 'մոնոլիտ շենքի',
+  KHRUSHCHYOVKA: 'խրուշչովյան շենքի',
+  STALINKA: 'ստալինյան շենքի',
+  NEW_BUILD: 'նորակառույցի',
+};
+
+const ARMENIAN_CONDITION: Readonly<Record<Condition, string>> = {
+  NEEDS_REPAIR: 'Բնակարանը վերանորոգման կարիք ունի։',
+  OLD_RENOVATION: 'Բնակարանը վերանորոգված է, բայց վերանորոգումը հին է։',
+  GOOD: 'Բնակարանը լավ վիճակում է։',
+  EURO_RENOVATION: 'Բնակարանում արված է եվրովերանորոգում։',
+  DESIGNER: 'Բնակարանում արված է դիզայներական վերանորոգում։',
+};
+
+const ARMENIAN_HEATING: Readonly<Record<HeatingType, string>> = {
+  CENTRAL_GAS: 'ջեռուցումը՝ կենտրոնացված, գազով',
+  INDIVIDUAL_GAS_BOILER: 'ջեռուցումը՝ անհատական գազի կաթսայով',
+  ELECTRIC: 'ջեռուցումը՝ էլեկտրական',
+  NONE: 'ջեռուցում չկա',
 };
 
 function formatArea(area: number): string {
@@ -102,35 +125,58 @@ function englishBalconies(count: number): string {
   return count === 1 ? '1 balcony' : `${String(count)} balconies`;
 }
 
+/** "In Arabkir": a name ending in ա takes a յ before the ending, as in Սեբաստիայում. */
+function armenianIn(place: string): string {
+  return `${place}${place.endsWith('ա') ? 'յում' : 'ում'}`;
+}
+
+/** "ա, բ և գ". */
+function armenianList(items: readonly string[]): string {
+  return items.length < 2
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} և ${String(items.at(-1))}`;
+}
+
+/**
+ * Written as sentences rather than as the labelled facts the other two use:
+ * "Վիճակը՝ լավ վիճակ" is what a form says, not a person. The place is named
+ * without "վարչական շրջան", because the catalogue holds whole towns as well.
+ */
 function buildArmenian(input: ListingTextInput): LocalizedText {
   const area = formatArea(input.totalArea);
   const sentences = [
-    `Վաճառվում է ${String(input.rooms)} սենյականոց բնակարան ${input.district.nameHy} վարչական շրջանում, ${input.street.hy} փողոց ${input.houseNumber}։`,
-    `Ընդհանուր մակերեսը՝ ${area} քմ, ${armenianOrdinal(input.floor)} հարկ ${String(input.totalFloors)} հարկանի շենքում (${BUILDING_TYPE_LABEL[input.buildingType].hy}, ${String(input.constructionYear)} թ.)։`,
-    `Վիճակը՝ ${CONDITION_LABEL[input.condition].hy}։ Առաստաղի բարձրությունը՝ ${formatCeiling(input.ceilingHeight)} մ։ Ջեռուցումը՝ ${HEATING_LABEL[input.heating].hy}։`,
+    `Վաճառվում է ${String(input.rooms)} սենյականոց բնակարան ${armenianIn(input.district.nameHy)}՝ ${input.street.hy} փողոց ${input.houseNumber} հասցեում։`,
+    `Մակերեսը ${area} քմ է։ Բնակարանը գտնվում է ${String(input.constructionYear)} թվականին կառուցված ${String(input.totalFloors)} հարկանի ${ARMENIAN_BUILDING[input.buildingType]} ${armenianOrdinal(input.floor)} հարկում։`,
+    ARMENIAN_CONDITION[input.condition],
+    `Առաստաղի բարձրությունը ${formatCeiling(input.ceilingHeight)} մ է, ${ARMENIAN_HEATING[input.heating]}։`,
   ];
-  const extras: string[] = [];
+  const amenities: string[] = [];
   if (input.hasElevator) {
-    extras.push('Կա վերելակ։');
+    amenities.push('վերելակ');
   }
   if (input.balconyCount > 0) {
-    extras.push(`${String(input.balconyCount)} պատշգամբ։`);
+    amenities.push(
+      input.balconyCount === 1 ? 'պատշգամբ' : `${String(input.balconyCount)} պատշգամբ`,
+    );
   }
   if (input.hasParking) {
-    extras.push('Ավտոկայանատեղի։');
+    amenities.push('ավտոկայանատեղի');
   }
   if (input.hasStorage) {
-    extras.push('Նկուղ։');
+    amenities.push('պահեստ');
+  }
+  if (amenities.length > 0) {
+    sentences.push(`Կա ${armenianList(amenities)}։`);
   }
   if (input.docsVerified) {
-    extras.push('Սեփականության փաստաթղթերը ստուգված են։');
+    sentences.push('Սեփականության փաստաթղթերը ստուգված են։');
   }
   if (input.priceNegotiable) {
-    extras.push('Գինը սակարկելի է։');
+    sentences.push('Գինը սակարկելի է։');
   }
   return {
     title: `${String(input.rooms)} սենյականոց բնակարան, ${input.district.nameHy}, ${area} քմ`,
-    description: [...sentences, extras.join(' ')].filter((s) => s.length > 0).join(' '),
+    description: sentences.join(' '),
   };
 }
 
