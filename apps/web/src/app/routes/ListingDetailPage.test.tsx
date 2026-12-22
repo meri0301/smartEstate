@@ -298,7 +298,7 @@ describe('the price check', () => {
     renderDetail();
 
     expect(
-      await screen.findByText('This listing asks +13.6% above the estimate.'),
+      await screen.findByText('This listing asks 13.6% above the estimate.'),
     ).toBeInTheDocument();
   });
 

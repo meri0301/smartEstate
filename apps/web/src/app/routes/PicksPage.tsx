@@ -1,11 +1,24 @@
 import type { InteractionType, RankedListing } from '@smartestate/contracts';
-import { useCallback, useState, type JSX, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useState, type JSX, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useMe } from '../../features/auth/index.js';
 import { useDistricts } from '../../features/geo/index.js';
 import { useRecordInteraction } from '../../features/interactions/index.js';
-import { PickCard, useRecommendations } from '../../features/recommendations/index.js';
+import {
+  clearDraft,
+  DEFAULT_PICKS_FORM,
+  formFromProfile,
+  PickCard,
+  PriorityFields,
+  readDraft,
+  storeDraft,
+  useRecommendations,
+  type PicksForm,
+} from '../../features/recommendations/index.js';
+import { useSessionStore } from '../../shared/api/session-store.js';
 import { useCurrentLocale } from '../../shared/i18n/I18nProvider.js';
 import { Button, Card, Heading, Input, Text } from '../../shared/ui/index.js';
+import { SavePreferences } from './SavePreferences.js';
 
 /** The experiment every ranking from this page is served under. */
 const EXPERIMENT_KEY = 'ranking-method';
@@ -29,11 +42,18 @@ export function PicksPage(): JSX.Element {
   const recommendations = useRecommendations();
   const record = useRecordInteraction();
 
-  const [form, setForm] = useState({
-    budgetAmd: 60_000_000,
-    roomsMin: 2,
-    districts: [] as string[],
-  });
+  const isSignedIn = useSessionStore((state) => state.status === 'authenticated');
+  const me = useMe();
+  const saved = isSignedIn ? formFromProfile(me.data?.profile ?? null) : null;
+
+  // Null until the reader changes something, so saved answers can arrive after
+  // the page does without ever replacing one that was just typed.
+  const [edited, setEdited] = useState<PicksForm | null>(readDraft);
+  useEffect(clearDraft, []);
+  const form = edited ?? saved ?? DEFAULT_PICKS_FORM;
+  const change = (changes: Partial<PicksForm>): void => {
+    setEdited({ ...form, ...changes });
+  };
 
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -42,6 +62,7 @@ export function PicksPage(): JSX.Element {
         budgetAmd: form.budgetAmd,
         roomsMin: form.roomsMin,
         districts: form.districts,
+        weights: form.weights,
       },
       limit: 10,
       experimentKey: EXPERIMENT_KEY,
@@ -63,12 +84,11 @@ export function PicksPage(): JSX.Element {
   );
 
   const toggleDistrict = (slug: string): void => {
-    setForm((current) => ({
-      ...current,
-      districts: current.districts.includes(slug)
-        ? current.districts.filter((entry) => entry !== slug)
-        : [...current.districts, slug],
-    }));
+    change({
+      districts: form.districts.includes(slug)
+        ? form.districts.filter((entry) => entry !== slug)
+        : [...form.districts, slug],
+    });
   };
 
   const data = recommendations.data;
@@ -88,25 +108,22 @@ export function PicksPage(): JSX.Element {
             <Input
               type="number"
               label={t('picks:form.budget')}
+              min={0}
               value={String(form.budgetAmd)}
               onChange={(event) => {
                 const value = Number(event.target.value);
-                setForm((current) => ({
-                  ...current,
-                  budgetAmd: Number.isFinite(value) ? value : 0,
-                }));
+                change({ budgetAmd: Number.isFinite(value) ? value : 0 });
               }}
             />
             <Input
               type="number"
               label={t('picks:form.roomsMin')}
+              min={1}
+              max={10}
               value={String(form.roomsMin)}
               onChange={(event) => {
                 const value = Number(event.target.value);
-                setForm((current) => ({
-                  ...current,
-                  roomsMin: Number.isFinite(value) ? value : 1,
-                }));
+                change({ roomsMin: Number.isFinite(value) ? value : 1 });
               }}
             />
           </div>
@@ -139,6 +156,12 @@ export function PicksPage(): JSX.Element {
               })}
             </div>
           </fieldset>
+          <PriorityFields
+            weights={form.weights}
+            onChange={(weights) => {
+              change({ weights });
+            }}
+          />
         </Card>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -149,6 +172,7 @@ export function PicksPage(): JSX.Element {
           >
             {t('picks:form.submit')}
           </Button>
+          <SavePreferences form={form} />
           {recommendations.isError && (
             <Text size="sm" tone="danger" role="alert">
               {t('picks:form.failed')}
@@ -182,6 +206,9 @@ export function PicksPage(): JSX.Element {
                 to={`/${locale}/listings/${item.listing.publicId}`}
                 onInteract={(type) => {
                   interact(item, type);
+                }}
+                onLeave={() => {
+                  storeDraft(form);
                 }}
               />
             ))}

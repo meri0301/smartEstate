@@ -987,6 +987,119 @@
         ]
       }
     },
+    "/api/favorites": {
+      "get": {
+        "operationId": "Favorites.list",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "hy",
+                "ru",
+                "en"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller’s saved listings, most recently saved first",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
+    "/api/favorites/{listingId}": {
+      "put": {
+        "operationId": "Favorites.add",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "404": {
+            "description": "Unknown, or not visible to the caller"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a listing; saving it again changes nothing",
+        "tags": [
+          "favorites"
+        ]
+      },
+      "delete": {
+        "operationId": "Favorites.remove",
+        "parameters": [
+          {
+            "name": "listingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a saved listing; removing it again changes nothing",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
     "/api/interactions": {
       "post": {
         "description": "Implicit feedback: a view, a favourite, a comparison, a dismissal. With a sessionId it becomes an outcome for the ranking that showed the listing, and so for the experiment arm the session ran under. A sessionId that did not show the listing is dropped rather than stored.",
@@ -2090,7 +2203,7 @@
               "thumbnailUrl": {
                 "nullable": true,
                 "type": "string",
-                "format": "uri"
+                "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
               },
               "publishedAt": {
                 "type": "string",
@@ -2316,7 +2429,7 @@
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
-                      "format": "uri"
+                      "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
                     },
                     "publishedAt": {
                       "type": "string",
@@ -2599,7 +2712,7 @@
                 "thumbnailUrl": {
                   "nullable": true,
                   "type": "string",
-                  "format": "uri"
+                  "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
                 },
                 "publishedAt": {
                   "type": "string",
@@ -2635,11 +2748,17 @@
           "nextCursor": {
             "nullable": true,
             "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "items",
-          "nextCursor"
+          "nextCursor",
+          "total"
         ],
         "additionalProperties": false
       },
@@ -2797,7 +2916,7 @@
           "thumbnailUrl": {
             "nullable": true,
             "type": "string",
-            "format": "uri"
+            "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
           },
           "publishedAt": {
             "type": "string",
@@ -2976,7 +3095,7 @@
                 },
                 "url": {
                   "type": "string",
-                  "format": "uri"
+                  "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
                 },
                 "width": {
                   "nullable": true,
@@ -4042,6 +4161,210 @@
         ],
         "additionalProperties": false
       },
+      "FavoriteListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "publicId": {
+                  "type": "string",
+                  "pattern": "^L-[A-HJ-NP-Z2-9]{6}$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "PENDING_REVIEW",
+                    "PUBLISHED",
+                    "REJECTED",
+                    "ARCHIVED"
+                  ]
+                },
+                "locale": {
+                  "type": "string",
+                  "enum": [
+                    "hy",
+                    "ru",
+                    "en"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "priceAmd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "pricePerSqmAmd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "originalCurrency": {
+                  "type": "string",
+                  "enum": [
+                    "AMD",
+                    "USD",
+                    "EUR"
+                  ]
+                },
+                "originalPrice": {
+                  "nullable": true,
+                  "type": "number"
+                },
+                "priceNegotiable": {
+                  "type": "boolean"
+                },
+                "rooms": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "totalArea": {
+                  "type": "number"
+                },
+                "floor": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "totalFloors": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "buildingType": {
+                  "type": "string",
+                  "enum": [
+                    "STONE",
+                    "PANEL",
+                    "MONOLITH",
+                    "KHRUSHCHYOVKA",
+                    "STALINKA",
+                    "NEW_BUILD"
+                  ]
+                },
+                "condition": {
+                  "type": "string",
+                  "enum": [
+                    "NEEDS_REPAIR",
+                    "OLD_RENOVATION",
+                    "GOOD",
+                    "EURO_RENOVATION",
+                    "DESIGNER"
+                  ]
+                },
+                "district": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{1,40}$"
+                    },
+                    "name": {
+                      "type": "object",
+                      "properties": {
+                        "hy": {
+                          "type": "string"
+                        },
+                        "ru": {
+                          "type": "string"
+                        },
+                        "en": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hy",
+                        "ru",
+                        "en"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "location": {
+                  "type": "object",
+                  "properties": {
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    }
+                  },
+                  "required": [
+                    "lat",
+                    "lon"
+                  ],
+                  "additionalProperties": false
+                },
+                "thumbnailUrl": {
+                  "nullable": true,
+                  "type": "string",
+                  "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
+                },
+                "publishedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "id",
+                "publicId",
+                "status",
+                "locale",
+                "title",
+                "priceAmd",
+                "pricePerSqmAmd",
+                "originalCurrency",
+                "originalPrice",
+                "priceNegotiable",
+                "rooms",
+                "totalArea",
+                "floor",
+                "totalFloors",
+                "buildingType",
+                "condition",
+                "district",
+                "location",
+                "thumbnailUrl",
+                "publishedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unavailableCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "unavailableCount"
+        ],
+        "additionalProperties": false
+      },
       "RecordInteractionBodyDto": {
         "type": "object",
         "properties": {
@@ -4288,6 +4611,13 @@
                   "maximum": 9007199254740991
                 }
               },
+              "preferredDistricts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,40}$"
+                }
+              },
               "priorities": {
                 "type": "object",
                 "additionalProperties": {
@@ -4336,6 +4666,7 @@
               "budgetMinAmd",
               "budgetMaxAmd",
               "preferredRooms",
+              "preferredDistricts",
               "priorities",
               "commuteAnchor",
               "onboardingCompletedAt"
@@ -4399,6 +4730,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 10
+            }
+          },
+          "preferredDistricts": {
+            "default": [],
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,40}$"
             }
           },
           "priorities": {
@@ -5855,7 +6195,7 @@
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
-                      "format": "uri"
+                      "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
                     },
                     "publishedAt": {
                       "type": "string",
@@ -6213,13 +6553,11 @@
               },
               "areaMin": {
                 "type": "number",
-                "minimum": 10,
-                "maximum": 500
+                "minimum": 0
               },
               "areaMax": {
                 "type": "number",
-                "minimum": 10,
-                "maximum": 500
+                "minimum": 0
               },
               "districts": {
                 "maxItems": 12,
@@ -6269,6 +6607,45 @@
               },
               "hasParking": {
                 "type": "boolean"
+              },
+              "yearMin": {
+                "type": "integer",
+                "minimum": 1850,
+                "maximum": 9007199254740991
+              },
+              "docsVerified": {
+                "type": "boolean"
+              },
+              "bbox": {
+                "type": "object",
+                "properties": {
+                  "minLon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "minLat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "maxLon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "maxLat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  }
+                },
+                "required": [
+                  "minLon",
+                  "minLat",
+                  "maxLon",
+                  "maxLat"
+                ]
               }
             }
           }
@@ -6308,13 +6685,11 @@
               },
               "areaMin": {
                 "type": "number",
-                "minimum": 10,
-                "maximum": 500
+                "minimum": 0
               },
               "areaMax": {
                 "type": "number",
-                "minimum": 10,
-                "maximum": 500
+                "minimum": 0
               },
               "districts": {
                 "maxItems": 12,
@@ -6364,6 +6739,46 @@
               },
               "hasParking": {
                 "type": "boolean"
+              },
+              "yearMin": {
+                "type": "integer",
+                "minimum": 1850,
+                "maximum": 9007199254740991
+              },
+              "docsVerified": {
+                "type": "boolean"
+              },
+              "bbox": {
+                "type": "object",
+                "properties": {
+                  "minLon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "minLat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "maxLon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "maxLat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  }
+                },
+                "required": [
+                  "minLon",
+                  "minLat",
+                  "maxLon",
+                  "maxLat"
+                ],
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -6569,7 +6984,7 @@
                     "thumbnailUrl": {
                       "nullable": true,
                       "type": "string",
-                      "format": "uri"
+                      "pattern": "^(?:https?:\\/\\/[^\\s]+|\\/[A-Za-z0-9\\-_./]+)$"
                     },
                     "publishedAt": {
                       "type": "string",

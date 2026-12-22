@@ -11,7 +11,12 @@ import type { BuildingRow, ListingRow } from './listing-row.js';
 import type { MediaRecord, PriceHistoryRecord, TranslationRecord } from './listing.mapper.js';
 import type { ListingStateChange } from './listing-lifecycle.js';
 import { QUOTA_STATUSES } from './listing.policy.js';
-import { buildSearchStatement, LISTING_SELECT, type SearchScope } from './search-query.builder.js';
+import {
+  buildCountStatement,
+  buildSearchStatement,
+  LISTING_SELECT,
+  type SearchScope,
+} from './search-query.builder.js';
 
 const BUILDING_SELECT = Prisma.sql`
   SELECT id, district_id, address_line, street_hy, street_ru, street_en, house_number, building_type,
@@ -57,6 +62,14 @@ export class ListingsRepository {
     return this.prisma.$queryRaw<ListingRow[]>(buildSearchStatement(query, scope));
   }
 
+  /** Everything the filters match, not just the page being read. */
+  async count(query: ListingSearchQuery, scope: SearchScope = {}): Promise<number> {
+    const rows = await this.prisma.$queryRaw<{ total: number }[]>(
+      buildCountStatement(query, scope),
+    );
+    return rows[0]?.total ?? 0;
+  }
+
   /** How many listings the owner already holds in a status that counts against their quota. */
   countLiveListings(ownerId: string): Promise<number> {
     return this.prisma.listing.count({
@@ -98,6 +111,16 @@ export class ListingsRepository {
       ListingRow[]
     >`${LISTING_SELECT} WHERE l.id = ${id}::uuid`;
     return rows[0];
+  }
+
+  /** Rows in no particular order; ids that do not exist are simply absent. */
+  findRowsByIds(ids: readonly string[]): Promise<ListingRow[]> {
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+    return this.prisma.$queryRaw<
+      ListingRow[]
+    >`${LISTING_SELECT} WHERE l.id = ANY(${[...ids]}::uuid[])`;
   }
 
   async findRowByPublicId(publicId: string): Promise<ListingRow | undefined> {

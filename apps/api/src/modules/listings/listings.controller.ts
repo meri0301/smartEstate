@@ -23,12 +23,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import {
-  LOCALES,
-  type ListingDetail,
-  type ListingSummary,
-  type Page,
-} from '@smartestate/contracts';
+import { LOCALES, type ListingDetail, type ListingsPage } from '@smartestate/contracts';
 import type { FastifyRequest } from 'fastify';
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user.js';
 import { CurrentUser, Public, Roles } from '../../common/auth/decorators.js';
@@ -71,7 +66,7 @@ export class ListingsController {
     @Query() query: ListingSearchQueryDto,
     @CurrentUser() user: AuthenticatedUser | undefined,
     @Headers('accept-language') acceptLanguage: string | undefined,
-  ): Promise<Page<ListingSummary>> {
+  ): Promise<ListingsPage> {
     return this.listings.search(
       query,
       user,

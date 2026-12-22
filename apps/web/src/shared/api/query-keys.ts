@@ -5,7 +5,12 @@
  */
 export const queryKeys = {
   session: {
+    /** Everything that belongs to one account, dropped together on sign-out. */
+    all: ['session'] as const,
     me: ['session', 'me'] as const,
+    allFavorites: ['session', 'favorites'] as const,
+    favorites: (userId: string | undefined, locale: string) =>
+      ['session', 'favorites', userId ?? null, locale] as const,
   },
   listings: {
     all: ['listings'] as const,

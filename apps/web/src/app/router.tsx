@@ -4,6 +4,8 @@ import { useSessionStore } from '../shared/api/session-store.js';
 import { detectLocale, withLocalePath } from '../shared/i18n/detect.js';
 import { AlternativesPage } from './routes/AlternativesPage.js';
 import { AppChrome } from './routes/AppChrome.js';
+import { RegisterPage, SignInPage } from './routes/AuthPages.js';
+import { FavoritesPage } from './routes/FavoritesPage.js';
 import { HomePage } from './routes/HomePage.js';
 import { ListingDetailPage } from './routes/ListingDetailPage.js';
 import { ExperimentResultsPage } from './routes/ExperimentResultsPage.js';
@@ -38,8 +40,8 @@ export const routes: RouteObject[] = [
     path: '/:locale',
     element: <LocaleLayout />,
     children: [
-      // The landing page brings its own header, so it sits beside the app
-      // chrome rather than inside it.
+      // The landing page lays out its own bands and footer, so it sits beside the
+      // app chrome rather than inside it.
       { index: true, element: <HomePage /> },
       {
         element: <AppChrome />,
@@ -49,6 +51,9 @@ export const routes: RouteObject[] = [
           { path: 'listings/:idOrPublicId/alternatives', element: <AlternativesPage /> },
           { path: 'mortgage', element: <MortgagePage /> },
           { path: 'picks', element: <PicksPage /> },
+          { path: 'favorites', element: <FavoritesPage /> },
+          { path: 'sign-in', element: <SignInPage /> },
+          { path: 'register', element: <RegisterPage /> },
           { path: 'experiments', element: <ExperimentResultsPage /> },
           { path: 'experiments/:key', element: <ExperimentResultsPage /> },
           { path: '*', element: <NotFoundPage /> },

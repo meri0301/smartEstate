@@ -1,12 +1,17 @@
 import type { ParsedQuery } from '@smartestate/contracts';
-import { useState, type JSX, type SyntheticEvent } from 'react';
+import type { JSX, SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Input, Text } from '../../../shared/ui/index.js';
+import { Button, Input, Text, useDraft } from '../../../shared/ui/index.js';
 import { useParseQuery } from '../api/use-parse-query.js';
 
 export interface NaturalLanguageSearchProps {
-  /** Called with the sentence and its parse; the caller decides what to do with both. */
-  onParsed: (query: string, parsed: ParsedQuery) => void;
+  /**
+   * Called with the sentence and its parse; the caller decides what to do with
+   * both, and returns the sentence it is now searching for, if any.
+   */
+  onParsed: (query: string, parsed: ParsedQuery) => string | undefined;
+  /** Called when an emptied box is submitted while a sentence is being searched. */
+  onCleared: () => void;
   /** The sentence currently being searched, so a shared link arrives with the box filled. */
   initialQuery?: string;
 }
@@ -27,21 +32,25 @@ export interface NaturalLanguageSearchProps {
  */
 export function NaturalLanguageSearch({
   onParsed,
+  onCleared,
   initialQuery = '',
 }: NaturalLanguageSearchProps): JSX.Element {
   const { t } = useTranslation(['listings', 'common']);
-  const [text, setText] = useState(initialQuery);
+  const { draft: text, setDraft: setText, handOn } = useDraft(initialQuery, initialQuery);
   const parse = useParseQuery();
 
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
     const query = text.trim();
     if (query.length === 0) {
+      if (initialQuery !== '') {
+        onCleared();
+      }
       return;
     }
     parse.mutate(query, {
       onSuccess: (parsed) => {
-        onParsed(query, parsed);
+        handOn(onParsed(query, parsed) ?? '');
       },
     });
   };

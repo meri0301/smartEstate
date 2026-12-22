@@ -1,33 +1,40 @@
 {
   "brand": "SmartEstate",
   "tagline": "Գնե՞լ այս բնակարանը, թե՞ ոչ",
-  "skipToContent": "Անցնել բովանդակությանը",
+  "skipToContent": "Անցնել հիմնական բովանդակությանը",
   "loading": "Բեռնվում է…",
   "nav": {
-    "search": "Որոնում",
-    "favourites": "Ընտրված",
+    "label": "Գլխավոր մենյու",
+    "menu": "Մենյու",
+    "openMenu": "Բացել մենյուն",
+    "closeMenu": "Փակել մենյուն",
+    "apartments": "Բնակարաններ",
+    "picks": "Ձեզ համար",
+    "mortgage": "Հիփոթեք",
+    "valuation": "Գնահատում",
+    "favourites": "Պահված բնակարաններ",
     "compare": "Համեմատել",
     "signIn": "Մուտք",
     "account": "Հաշիվ"
   },
   "actions": {
-    "save": "Պահպանել",
+    "save": "Պահել",
     "cancel": "Չեղարկել",
     "close": "Փակել",
-    "retry": "Կրկին փորձել",
+    "retry": "Փորձել կրկին",
     "showMore": "Ցույց տալ ավելին",
     "dismiss": "Փակել"
   },
   "language": {
     "label": "Լեզու",
-    "current": "Ընթացիկ լեզուն՝ {language}",
-    "switchTo": "Փոխել {language}-ի"
+    "current": "Ընտրված լեզուն՝ {language}",
+    "switchTo": "Փոխել լեզուն՝ {language}"
   },
   "theme": {
-    "label": "Թեմա",
-    "light": "Բաց",
+    "label": "Տեսք",
+    "light": "Լուսավոր",
     "dark": "Մուգ",
-    "system": "Ըստ համակարգի"
+    "system": "Ինչպես սարքում"
   },
   "notifications": {
     "region": "Ծանուցումներ"

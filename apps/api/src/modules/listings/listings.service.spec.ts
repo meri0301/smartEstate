@@ -110,6 +110,7 @@ const query = (overrides: Partial<ListingSearchQuery> = {}): ListingSearchQuery 
 function createRepositoryMock() {
   return {
     search: vi.fn().mockResolvedValue([]),
+    count: vi.fn().mockResolvedValue(0),
     findRowById: vi.fn().mockResolvedValue(row),
     findRowByPublicId: vi.fn().mockResolvedValue(row),
     findTranslations: vi.fn().mockResolvedValue([]),
@@ -389,8 +390,10 @@ describe('ListingsService', () => {
     repository.findTranslations.mockResolvedValue([
       { listingId: row.id, locale: 'en', title: 'T', description: 'D', source: 'HUMAN' },
     ]);
+    repository.count.mockResolvedValue(2);
     const page = await service.search(query({ limit: 1 }), undefined, 'en');
     expect(page.items).toHaveLength(1);
+    expect(page.total).toBe(2);
     expect(page.items[0]?.title).toBe('T');
     expect(page.nextCursor).not.toBeNull();
     expect(repository.findTranslations).toHaveBeenCalledWith([row.id]);
@@ -399,6 +402,10 @@ describe('ListingsService', () => {
   it('search passes the ownership scope to the repository for "my listings"', async () => {
     await service.search(query({ mine: true, status: 'DRAFT' }), member, 'en');
     expect(repository.search).toHaveBeenCalledWith(expect.objectContaining({ status: 'DRAFT' }), {
+      ownerId: member.id,
+    });
+    // Counted under the same scope, or the total would give away other people's drafts.
+    expect(repository.count).toHaveBeenCalledWith(expect.objectContaining({ status: 'DRAFT' }), {
       ownerId: member.id,
     });
   });

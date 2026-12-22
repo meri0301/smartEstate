@@ -44,8 +44,13 @@ describe('useListingsSearch', () => {
     const page1: ListingsPage = {
       items: [summary('1'.repeat(8), 'L-AAAAAA')],
       nextCursor: 'cursor-1',
+      total: 2,
     };
-    const page2: ListingsPage = { items: [summary('2'.repeat(8), 'L-BBBBBB')], nextCursor: null };
+    const page2: ListingsPage = {
+      items: [summary('2'.repeat(8), 'L-BBBBBB')],
+      nextCursor: null,
+      total: 2,
+    };
     fetchSpy.mockImplementation((input) => {
       const url = new URL((input as Request).url);
       const body = url.searchParams.get('cursor') === 'cursor-1' ? page2 : page1;

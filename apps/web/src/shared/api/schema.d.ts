@@ -197,6 +197,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller’s saved listings, most recently saved first */
+        get: operations["Favorites.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/favorites/{listingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save a listing; saving it again changes nothing */
+        put: operations["Favorites.add"];
+        post?: never;
+        /** Remove a saved listing; removing it again changes nothing */
+        delete: operations["Favorites.remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interactions": {
         parameters: {
             query?: never;
@@ -683,7 +718,6 @@ export interface components {
                     lat: number;
                     lon: number;
                 };
-                /** Format: uri */
                 thumbnailUrl: string | null;
                 /** Format: date-time */
                 publishedAt: string;
@@ -727,7 +761,6 @@ export interface components {
                         lat: number;
                         lon: number;
                     };
-                    /** Format: uri */
                     thumbnailUrl: string | null;
                     /** Format: date-time */
                     publishedAt: string;
@@ -784,12 +817,12 @@ export interface components {
                     lat: number;
                     lon: number;
                 };
-                /** Format: uri */
                 thumbnailUrl: string | null;
                 /** Format: date-time */
                 publishedAt: string;
             }[];
             nextCursor: string | null;
+            total: number;
         };
         ListingDetailDto: {
             /** Format: uuid */
@@ -826,7 +859,6 @@ export interface components {
                 lat: number;
                 lon: number;
             };
-            /** Format: uri */
             thumbnailUrl: string | null;
             /** Format: date-time */
             publishedAt: string;
@@ -871,7 +903,6 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 kind: "PHOTO" | "FLOOR_PLAN" | "VIDEO";
-                /** Format: uri */
                 url: string;
                 width: number | null;
                 height: number | null;
@@ -1105,6 +1136,48 @@ export interface components {
             /** Format: date-time */
             computedAt: string;
         };
+        FavoriteListDto: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                publicId: string;
+                /** @enum {string} */
+                status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
+                /** @enum {string} */
+                locale: "hy" | "ru" | "en";
+                title: string;
+                priceAmd: number;
+                pricePerSqmAmd: number;
+                /** @enum {string} */
+                originalCurrency: "AMD" | "USD" | "EUR";
+                originalPrice: number | null;
+                priceNegotiable: boolean;
+                rooms: number;
+                totalArea: number;
+                floor: number;
+                totalFloors: number;
+                /** @enum {string} */
+                buildingType: "STONE" | "PANEL" | "MONOLITH" | "KHRUSHCHYOVKA" | "STALINKA" | "NEW_BUILD";
+                /** @enum {string} */
+                condition: "NEEDS_REPAIR" | "OLD_RENOVATION" | "GOOD" | "EURO_RENOVATION" | "DESIGNER";
+                district: {
+                    slug: string;
+                    name: {
+                        hy: string;
+                        ru: string;
+                        en: string;
+                    };
+                };
+                location: {
+                    lat: number;
+                    lon: number;
+                };
+                thumbnailUrl: string | null;
+                /** Format: date-time */
+                publishedAt: string;
+            }[];
+            unavailableCount: number;
+        };
         RecordInteractionBodyDto: {
             /** Format: uuid */
             listingId: string;
@@ -1169,6 +1242,7 @@ export interface components {
                 budgetMinAmd: number | null;
                 budgetMaxAmd: number | null;
                 preferredRooms: number[];
+                preferredDistricts: string[];
                 priorities: {
                     [key: string]: number;
                 };
@@ -1191,6 +1265,8 @@ export interface components {
             budgetMinAmd: number | null;
             budgetMaxAmd: number | null;
             preferredRooms: number[];
+            /** @default [] */
+            preferredDistricts?: string[];
             priorities: {
                 [key: string]: number;
             };
@@ -1527,7 +1603,6 @@ export interface components {
                         lat: number;
                         lon: number;
                     };
-                    /** Format: uri */
                     thumbnailUrl: string | null;
                     /** Format: date-time */
                     publishedAt: string;
@@ -1602,6 +1677,14 @@ export interface components {
                 excludeTopFloor?: boolean;
                 hasElevator?: boolean;
                 hasParking?: boolean;
+                yearMin?: number;
+                docsVerified?: boolean;
+                bbox?: {
+                    minLon: number;
+                    minLat: number;
+                    maxLon: number;
+                    maxLat: number;
+                };
             };
         };
         HybridSearchResponseDto: {
@@ -1620,6 +1703,14 @@ export interface components {
                 excludeTopFloor?: boolean;
                 hasElevator?: boolean;
                 hasParking?: boolean;
+                yearMin?: number;
+                docsVerified?: boolean;
+                bbox?: {
+                    minLon: number;
+                    minLat: number;
+                    maxLon: number;
+                    maxLat: number;
+                };
             };
             unmapped: string[];
             /** @enum {string} */
@@ -1664,7 +1755,6 @@ export interface components {
                         lat: number;
                         lon: number;
                     };
-                    /** Format: uri */
                     thumbnailUrl: string | null;
                     /** Format: date-time */
                     publishedAt: string;
@@ -1693,6 +1783,7 @@ export type BuildingDto = components['schemas']['BuildingDto'];
 export type CreateBuildingBodyDto = components['schemas']['CreateBuildingBodyDto'];
 export type ExperimentDto = components['schemas']['ExperimentDto'];
 export type ExperimentResultsDto = components['schemas']['ExperimentResultsDto'];
+export type FavoriteListDto = components['schemas']['FavoriteListDto'];
 export type RecordInteractionBodyDto = components['schemas']['RecordInteractionBodyDto'];
 export type InteractionRecordedDto = components['schemas']['InteractionRecordedDto'];
 export type RegisterBodyDto = components['schemas']['RegisterBodyDto'];
@@ -2111,6 +2202,93 @@ export interface operations {
             };
             /** @description Unknown experiment */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Favorites.list": {
+        parameters: {
+            query?: {
+                locale?: "hy" | "ru" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteListDto"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Favorites.add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "Favorites.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

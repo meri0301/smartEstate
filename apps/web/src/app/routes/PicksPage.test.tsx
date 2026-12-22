@@ -181,12 +181,12 @@ describe('PicksPage', () => {
     expect(screen.getByText(/could not be measured: location/)).toBeInTheDocument();
   });
 
-  it('reports a save as an outcome for the session that showed the listing', async () => {
-    renderPage();
+  it('reports a visitor’s save as an outcome, then asks them to sign in', async () => {
+    const router = renderPage();
     await ask();
 
     const card = screen.getByRole('group', { name: 'Two rooms in Gyumri' });
-    await userEvent.click(within(card).getByRole('button', { name: 'Save' }));
+    await userEvent.click(within(card).getByRole('button', { name: /^Save/ }));
 
     await waitFor(() => {
       expect(sent.some((entry) => entry.url === '/api/interactions')).toBe(true);
@@ -197,10 +197,7 @@ describe('PicksPage', () => {
       type: 'FAVORITE',
       sessionId: SESSION_ID,
     });
-    expect(within(card).getByRole('button', { name: 'Saved' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(router.state.location.pathname).toBe('/en/sign-in');
   });
 
   it('reports a dismissal too, and hides the card', async () => {

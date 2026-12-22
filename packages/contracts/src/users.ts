@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { displayNameSchema, userSchema } from './auth.js';
 import { localeSchema, roleSchema } from './common/enums.js';
 import { paginationQuerySchema } from './common/pagination.js';
+import { districtSlugSchema } from './geo.js';
 import { amdAmountSchema, geoPointSchema, isoDateTimeSchema } from './common/primitives.js';
 
 /** Armenian numbers are +374 followed by 8 digits; accept international E.164 generally. */
@@ -31,6 +32,8 @@ export const preferencesBodySchema = z
     budgetMinAmd: amdAmountSchema.nullable(),
     budgetMaxAmd: amdAmountSchema.nullable(),
     preferredRooms: z.array(z.number().int().min(1).max(10)).max(10),
+    /** Districts the buyer would live in. Empty means anywhere. */
+    preferredDistricts: z.array(districtSlugSchema).max(20).default([]),
     priorities: prioritiesSchema,
     commuteAnchor: commuteAnchorSchema.nullable(),
   })
@@ -49,6 +52,7 @@ export const profileSchema = z.object({
   budgetMinAmd: amdAmountSchema.nullable(),
   budgetMaxAmd: amdAmountSchema.nullable(),
   preferredRooms: z.array(z.number().int()),
+  preferredDistricts: z.array(districtSlugSchema),
   priorities: prioritiesSchema,
   commuteAnchor: commuteAnchorSchema.nullable(),
   onboardingCompletedAt: isoDateTimeSchema.nullable(),

@@ -1,5 +1,5 @@
 import type { ListingSummary } from '@smartestate/contracts';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApiError } from '../../../shared/api/api-error.js';
 import { Button, Card, Skeleton, SkeletonText, Text } from '../../../shared/ui/index.js';
@@ -10,6 +10,8 @@ export interface ListingResultsProps {
   isLoading: boolean;
   error: ApiError | null;
   hasMore: boolean;
+  /** Everything the filters match, when the list is only the start of it. */
+  total?: number | undefined;
   isLoadingMore: boolean;
   onLoadMore: () => void;
   onRetry: () => void;
@@ -22,6 +24,8 @@ export interface ListingResultsProps {
    */
   layout?: 'grid' | 'column';
   onHover?: ((id: string | undefined) => void) | undefined;
+  /** The control on each card, such as a save button. */
+  actionOf?: (listing: ListingSummary) => ReactNode;
 }
 
 /**
@@ -35,11 +39,13 @@ export function ListingResults({
   isLoading,
   error,
   hasMore,
+  total,
   isLoadingMore,
   onLoadMore,
   onRetry,
   hrefOf,
   onHover,
+  actionOf,
   layout = 'grid',
 }: ListingResultsProps): JSX.Element {
   const { t } = useTranslation(['listings', 'common']);
@@ -81,12 +87,23 @@ export function ListingResults({
     <div className="flex flex-col gap-8">
       <ul className={gridClassName}>
         {listings.map((listing) => (
-          <ListingCard key={listing.id} listing={listing} to={hrefOf(listing)} onHover={onHover} />
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            to={hrefOf(listing)}
+            onHover={onHover}
+            action={actionOf?.(listing)}
+          />
         ))}
       </ul>
 
       {hasMore && (
-        <div className="flex justify-center">
+        <div className="flex flex-col items-center gap-3">
+          {total !== undefined && (
+            <Text size="sm" tone="muted">
+              {t('listings:search.shown', { shown: listings.length, total })}
+            </Text>
+          )}
           <Button
             variant="outline"
             onClick={onLoadMore}

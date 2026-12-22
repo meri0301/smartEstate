@@ -49,6 +49,6 @@ describe('plural selection', () => {
   it('interpolates non-plural placeholders in every language', () => {
     expect(en.t('listings:floorOf', { floor: 4, total: 9 })).toBe('Floor 4 of 9');
     expect(ru.t('listings:floorOf', { floor: 4, total: 9 })).toBe('4 этаж из 9');
-    expect(hy.t('listings:floorOf', { floor: 4, total: 9 })).toBe('9-ից 4-րդ հարկ');
+    expect(hy.t('listings:floorOf', { floor: 4, total: 9 })).toBe('4/9 հարկ');
   });
 });

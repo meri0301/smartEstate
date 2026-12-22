@@ -19,12 +19,12 @@
  */
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  type HybridFilters,
   type HybridSearchBody,
   type HybridSearchResponse,
   type HybridSearchResult,
   type ListingSearchQuery,
   type Locale,
-  type ParsedFilters,
   type SearchArm,
   type SemanticSkipReason,
 } from '@smartestate/contracts';
@@ -51,7 +51,7 @@ export class HybridSearchService {
     // to the sentence, not to the filters, and they are what the reader is told
     // the semantic arm is answering.
     const parsed = await this.parser.parse(body.query, locale);
-    const filters = body.filters ?? parsed.filters;
+    const filters: HybridFilters = body.filters ?? parsed.filters;
     const searchQuery = toSearchQuery(filters);
 
     const lexical = await this.hybrid.lexical(body.query, searchQuery);
@@ -153,13 +153,13 @@ export class HybridSearchService {
 }
 
 /**
- * The parsed filters as the listing search understands them.
+ * The filters as the listing search understands them.
  *
  * `PUBLISHED` is forced rather than passed through: this endpoint is public, and
  * a draft is not something a sentence should be able to reach. Sort and
  * pagination are absent because fusion decides the order and there are no pages.
  */
-export function toSearchQuery(filters: ParsedFilters): ListingSearchQuery {
+export function toSearchQuery(filters: HybridFilters): ListingSearchQuery {
   return {
     ...filters,
     status: 'PUBLISHED',

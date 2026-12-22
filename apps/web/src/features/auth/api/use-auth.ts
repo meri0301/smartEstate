@@ -24,7 +24,7 @@ export function useRegister(): UseMutationResult<AuthResponse, ApiError, Registe
       apiRequest(() => api.POST('/api/auth/register', { body }), { retryOnUnauthorized: false }),
     onSuccess: (response) => {
       sessionStore.setSession(response);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.session.me });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.session.all });
     },
   });
 }
@@ -36,7 +36,7 @@ export function useLogin(): UseMutationResult<AuthResponse, ApiError, LoginBody>
       apiRequest(() => api.POST('/api/auth/login', { body }), { retryOnUnauthorized: false }),
     onSuccess: (response) => {
       sessionStore.setSession(response);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.session.me });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.session.all });
     },
   });
 }
@@ -49,7 +49,7 @@ export function useLogout(): UseMutationResult<void, ApiError, void> {
       apiRequest(() => api.POST('/api/auth/logout'), { retryOnUnauthorized: false }),
     onSettled: () => {
       sessionStore.clearSession();
-      queryClient.removeQueries({ queryKey: queryKeys.session.me });
+      queryClient.removeQueries({ queryKey: queryKeys.session.all });
     },
   });
 }
@@ -61,7 +61,7 @@ export function useLogoutAll(): UseMutationResult<void, ApiError, void> {
     mutationFn: () => apiRequest(() => api.POST('/api/auth/logout-all')),
     onSettled: () => {
       sessionStore.clearSession();
-      queryClient.removeQueries({ queryKey: queryKeys.session.me });
+      queryClient.removeQueries({ queryKey: queryKeys.session.all });
     },
   });
 }

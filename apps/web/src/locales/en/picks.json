@@ -7,15 +7,19 @@
     "districts": "Districts",
     "districtsHint": "Leave empty for anywhere.",
     "submit": "Show my picks",
-    "failed": "The ranking could not be completed."
+    "failed": "The ranking could not be completed.",
+    "priorities": "What matters most",
+    "prioritiesHint": "Your picks are ranked by these.",
+    "save": "Save for next time",
+    "saved": "These are your saved preferences",
+    "saveFailed": "Your preferences could not be saved. Please try again.",
+    "signInToSave": "Sign in to save these for next time"
   },
   "results": {
     "count": "{count, plural, one {# pick} other {# picks}} from {candidates} that fit your limits",
     "omitted": "Not scored, because it could not be measured: {criteria}.",
     "strengths": "Why it is here",
     "tradeoffs": "What to weigh against that",
-    "favourite": "Save",
-    "unfavourite": "Saved",
     "dismiss": "Not for me",
     "dismissed": "Hidden",
     "view": "View the listing"
@@ -36,5 +40,12 @@
     "rooms": "{count, plural, one {# room} other {# rooms}}",
     "distanceM": "{value} m away",
     "buildingAgeYears": "{count, plural, one {# year} other {# years}} old"
+  },
+  "importance": {
+    "none": "Not important",
+    "little": "A little",
+    "some": "Somewhat",
+    "important": "Important",
+    "very": "Very important"
   }
 }

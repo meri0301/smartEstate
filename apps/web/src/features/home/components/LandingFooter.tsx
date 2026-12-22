@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { VALUATION_ID } from '../../valuation/index.js';
 import { Heading, Text } from '../../../shared/ui/index.js';
 import { FAQ_ID } from './Faq.js';
-import { HOW_IT_WORKS_ID } from './LandingHeader.js';
+import { HOW_IT_WORKS_ID } from './HowItWorks.js';
 import { WHY_ID } from './WhySmartEstate.js';
 
 /**

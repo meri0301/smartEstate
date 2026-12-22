@@ -12,3 +12,6 @@ import { afterEach } from 'vitest';
 afterEach(() => {
   cleanup();
 });
+
+// jsdom has no layout and only prints an error when asked to scroll.
+window.scrollTo = () => undefined;

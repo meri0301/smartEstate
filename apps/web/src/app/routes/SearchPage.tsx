@@ -1,16 +1,18 @@
 import { LISTING_SORTS, type ListingSort, type ListingSummary } from '@smartestate/contracts';
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
+import { SaveButton } from '../../features/favorites/index.js';
 import { useDistricts } from '../../features/geo/index.js';
 import {
+  activeFilterCount,
   applyParsedFilters,
   FilterChips,
   flattenListings,
   ListingFilters,
   ListingResults,
   parseFilters,
-  toParsedFilters,
+  toHybridFilters,
   toQuery,
   toSearchParams,
   useListingsSearch,
@@ -27,6 +29,14 @@ import { formatAmd } from '../../shared/i18n/formatters.js';
 import { Button, Card, Heading, Select, Text } from '../../shared/ui/index.js';
 
 type View = 'list' | 'map';
+
+/**
+ * Set to `none` beside a sentence whose filters have all been removed.
+ *
+ * Without it that address would look exactly like a link nobody has read yet,
+ * and the sentence's filters would be applied again with no chip to show it.
+ */
+const FILTERS_PARAM = 'filters';
 
 /**
  * The search screen.
@@ -51,7 +61,12 @@ export function SearchPage(): JSX.Element {
 
   const districts = useDistricts();
   const search = useListingsSearch(toQuery(filters, locale), { enabled: query === undefined });
-  const hybrid = useHybridSearch({ query, filters: toParsedFilters(filters), locale });
+  const isRead = params.get(FILTERS_PARAM) === 'none' || activeFilterCount(filters) > 0;
+  const hybrid = useHybridSearch({
+    query,
+    filters: isRead ? toHybridFilters(filters) : undefined,
+    locale,
+  });
 
   // One of the two is running at a time: a sentence is answered by a ranking,
   // anything else by the ordinary filtered page.
@@ -60,6 +75,9 @@ export function SearchPage(): JSX.Element {
       ? flattenListings(search.data)
       : (hybrid.data?.results ?? []).map((result) => result.listing);
   const isPending = query === undefined ? search.isPending : hybrid.isPending;
+  const error = query === undefined ? search.error : hybrid.error;
+  // What the filters match, not what has been loaded so far.
+  const total = query === undefined ? search.data?.pages.at(-1)?.total : listings.length;
 
   const [hoveredId, setHoveredId] = useState<string | undefined>(undefined);
   const [visibleArea, setVisibleArea] = useState<string | undefined>(undefined);
@@ -73,7 +91,12 @@ export function SearchPage(): JSX.Element {
    * exactly what the clear button did until a test caught it.
    */
   const apply = useCallback(
-    (next: ListingFilterValues, nextView: View = view, nextQuery: string | null = null): void => {
+    (
+      next: ListingFilterValues,
+      nextView: View = view,
+      nextQuery: string | null = null,
+      options: { replace?: boolean } = {},
+    ): void => {
       const search = toSearchParams(next);
       if (nextView === 'map') {
         search.set('view', 'map');
@@ -81,8 +104,11 @@ export function SearchPage(): JSX.Element {
       const sentence = nextQuery ?? undefined;
       if (sentence !== undefined) {
         search.set('q', sentence);
+        if (activeFilterCount(next) === 0) {
+          search.set(FILTERS_PARAM, 'none');
+        }
       }
-      setParams(search);
+      setParams(search, options);
     },
     [setParams, view],
   );
@@ -96,23 +122,18 @@ export function SearchPage(): JSX.Element {
    * results narrowed by constraints that were nowhere on the screen — which is
    * the one thing the whole chip design exists to prevent.
    *
-   * Once per sentence, guarded by a ref: a reader who then removes every chip
-   * means it, and having the sentence put them back would make the chips
-   * undismissable.
+   * Only for an unread link. A reader who then removes every chip means it, and
+   * the address says so. It replaces the history entry, because going back to the
+   * unread link would only bring the reader forward again.
    */
-  const adopted = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (query === undefined || hybrid.data === undefined || adopted.current === query) {
-      return;
-    }
-    adopted.current = query;
-    if (Object.keys(toParsedFilters(filters)).length > 0) {
+    if (query === undefined || hybrid.data === undefined || isRead) {
       return;
     }
     if (Object.keys(hybrid.data.filters).length > 0) {
-      apply(applyParsedFilters(hybrid.data.filters, filters), view, query);
+      apply(applyParsedFilters(hybrid.data.filters, filters), view, query, { replace: true });
     }
-  }, [query, hybrid.data, filters, apply, view]);
+  }, [query, hybrid.data, isRead, filters, apply, view]);
 
   const hrefOf = useCallback(
     (listing: ListingSummary): string => `/${locale}/listings/${listing.publicId}`,
@@ -149,10 +170,11 @@ export function SearchPage(): JSX.Element {
       layout={layout}
       listings={listings}
       isLoading={isPending}
-      error={query === undefined ? search.error : hybrid.error}
+      error={error}
       // A fused ranking has no stable key to page by, so there is no next page
       // to offer: `limit` is the whole answer.
       hasMore={query === undefined && search.hasNextPage}
+      total={total}
       isLoadingMore={search.isFetchingNextPage}
       onLoadMore={() => {
         void search.fetchNextPage();
@@ -162,6 +184,7 @@ export function SearchPage(): JSX.Element {
       }}
       hrefOf={hrefOf}
       onHover={setHoveredId}
+      actionOf={(listing) => <SaveButton listing={listing} />}
     />
   );
 
@@ -172,7 +195,10 @@ export function SearchPage(): JSX.Element {
           {t('listings:search.title')}
         </Heading>
         <Text tone="muted" aria-live="polite">
-          {isPending ? t('common:loading') : t('listings:resultCount', { count: listings.length })}
+          {isPending
+            ? t('common:loading')
+            : // A search that failed found nothing out, which is not "no listings".
+              error === null && t('listings:resultCount', { count: total ?? listings.length })}
         </Text>
       </div>
 
@@ -181,8 +207,16 @@ export function SearchPage(): JSX.Element {
         onParsed={(sentence, parsed) => {
           // The parse is applied as ordinary filters, which then appear as chips
           // the reader can remove. Nothing is searched that they cannot see.
-          // The sentence goes with them, and is what ranks the results.
-          apply(applyParsedFilters(parsed.filters, filters), view, sentence);
+          // The sentence goes with them, and ranks the results, but only while
+          // it says something the filters do not. Once it is fully understood
+          // there is nothing left to rank by, and the ordinary list is better:
+          // it is complete, and it can be sorted.
+          const remaining = parsed.unmapped.length > 0 ? sentence : undefined;
+          apply(applyParsedFilters(parsed.filters, filters), view, remaining ?? null);
+          return remaining;
+        }}
+        onCleared={() => {
+          apply(filters, view, null);
         }}
       />
 
@@ -203,12 +237,13 @@ export function SearchPage(): JSX.Element {
         }}
       />
 
-      <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[18rem_1fr]">
+        <aside className="lg:sticky lg:top-22 lg:self-start">
           <Card tone="muted">
             <ListingFilters
               values={filters}
               districts={districts.data ?? []}
+              total={isPending ? undefined : total}
               onChange={(next) => {
                 apply(next, view, query ?? null);
               }}

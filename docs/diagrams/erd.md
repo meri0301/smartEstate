@@ -27,6 +27,7 @@ erDiagram
     bigint budget_min_amd "nullable"
     bigint budget_max_amd "nullable"
     int_array preferred_rooms
+    string_array preferred_districts
     string commute_anchor_label "nullable"
     jsonb priorities
     timestamptz onboarding_completed_at "nullable"

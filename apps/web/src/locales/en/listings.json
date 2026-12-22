@@ -18,6 +18,8 @@
   "search": {
     "title": "Apartments for sale",
     "filters": "Filters",
+    "showResults": "{count, plural, one {Show # listing} other {Show # listings}}",
+    "closeFilters": "Close filters",
     "filtersLabel": "Search filters",
     "clear": "{count, plural, one {Clear # filter} other {Clear # filters}}",
     "sort": "Sort by",
@@ -35,7 +37,8 @@
     "rankedByMeaning": "Ranked partly by what the descriptions mean, for: {phrases}.",
     "semanticNotIndexed": "Ranked by matching words only — the descriptions have not been indexed for meaning yet.",
     "semanticUnavailable": "Ranked by matching words only — the language service is unavailable.",
-    "clearQuery": "Clear the sentence"
+    "clearQuery": "Clear the sentence",
+    "shown": "{shown, number} of {total, number} shown"
   },
   "filters": {
     "price": "Price, AMD",
@@ -55,7 +58,13 @@
     "docsVerified": "Verified documents",
     "excludeGroundFloor": "Not the ground floor",
     "excludeTopFloor": "Not the top floor",
-    "areaMax": "Area to, m²"
+    "areaMax": "Area to, m²",
+    "noElevator": "No lift",
+    "noParking": "No parking",
+    "notANumber": "Enter a number.",
+    "atLeast": "Enter {min} or more.",
+    "between": "Enter a number from {min} to {max}.",
+    "reversed": "“From” is larger than “To”."
   },
   "chips": {
     "title": "Filtering by",

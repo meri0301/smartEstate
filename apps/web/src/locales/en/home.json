@@ -1,11 +1,4 @@
 {
-  "nav": {
-    "label": "Landing",
-    "howItWorks": "How it works",
-    "start": "Browse listings",
-    "valuation": "Valuation",
-    "faq": "FAQ"
-  },
   "hero": {
     "headline": "Get an AI-powered valuation in seconds.",
     "cta": "Get Started"
@@ -106,7 +99,7 @@
     },
     "account": {
       "question": "Do I need an account?",
-      "answer": "No. The valuation, the catalogue, the comparisons, the mortgage refund and writing a review all work without signing in. An account exists for people who list a property, which is a different job."
+      "answer": "No. The valuation, the catalogue, the comparisons, the mortgage refund and writing a review all work without signing in. An account lets you save apartments and your preferences, so both are ready next time, and it is what people who list a property use."
     }
   },
   "cta": {

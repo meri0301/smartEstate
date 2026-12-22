@@ -28,6 +28,7 @@ describe('users', () => {
       phone: null,
       budgetMinAmd: null,
       preferredRooms: [],
+      preferredDistricts: [],
       priorities: {},
       commuteAnchor: null,
       onboardingCompletedAt: null,
@@ -60,6 +61,7 @@ describe('users', () => {
       budgetMinAmd: 30_000_000,
       budgetMaxAmd: 65_000_000,
       preferredRooms: [2, 3],
+      preferredDistricts: ['kentron', 'arabkir'],
       priorities: { price: 0.5, commute: 0.3, area: 0.2 },
       commuteAnchor: { lat: 40.1872, lon: 44.5152, label: 'Republic Square' },
     };
@@ -71,6 +73,7 @@ describe('users', () => {
     const me = response.json<MeResponse>();
     expect(me.profile?.budgetMinAmd).toBe(30_000_000);
     expect(me.profile?.preferredRooms).toEqual([2, 3]);
+    expect(me.profile?.preferredDistricts).toEqual(['kentron', 'arabkir']);
     expect(me.profile?.priorities).toEqual(body.priorities);
     expect(me.profile?.commuteAnchor?.label).toBe('Republic Square');
     expect(me.profile?.commuteAnchor?.lat).toBeCloseTo(40.1872, 5);

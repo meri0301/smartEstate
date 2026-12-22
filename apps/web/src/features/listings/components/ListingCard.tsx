@@ -1,5 +1,5 @@
 import type { ListingSummary } from '@smartestate/contracts';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useCurrentLocale } from '../../../shared/i18n/I18nProvider.js';
@@ -11,6 +11,8 @@ export interface ListingCardProps {
   /** Path of the detail page, built by the caller so the locale segment stays in one place. */
   to: string;
   onHover?: ((id: string | undefined) => void) | undefined;
+  /** A control laid over the photo; outside the link, because a link cannot hold one. */
+  action?: ReactNode;
 }
 
 /**
@@ -20,7 +22,7 @@ export interface ListingCardProps {
  * reaches the keyboard and the screen-reader rotor as one item, and the title
  * carries the accessible name. Everything else inside is presentational.
  */
-export function ListingCard({ listing, to, onHover }: ListingCardProps): JSX.Element {
+export function ListingCard({ listing, to, onHover, action }: ListingCardProps): JSX.Element {
   const { t } = useTranslation('listings');
   const locale = useCurrentLocale();
 
@@ -28,7 +30,7 @@ export function ListingCard({ listing, to, onHover }: ListingCardProps): JSX.Ele
     <Card
       as="li"
       padding="none"
-      className="overflow-hidden transition-colors duration-[var(--se-duration-fast)] ease-standard hover:border-border-interactive focus-within:border-border-interactive"
+      className="relative overflow-hidden transition-colors duration-[var(--se-duration-fast)] ease-standard hover:border-border-interactive focus-within:border-border-interactive"
       onMouseEnter={() => onHover?.(listing.id)}
       onMouseLeave={() => onHover?.(undefined)}
     >
@@ -88,6 +90,7 @@ export function ListingCard({ listing, to, onHover }: ListingCardProps): JSX.Ele
           </Text>
         </div>
       </Link>
+      {action !== undefined && <div className="absolute end-3 top-3">{action}</div>}
     </Card>
   );
 }

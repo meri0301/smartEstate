@@ -28,3 +28,4 @@ export {
 export { ToastProvider, useToast, type ToastOptions, type ToastTone } from './Toast.js';
 export { Tooltip, type TooltipPlacement, type TooltipProps } from './Tooltip.js';
 export { Heading, Text, type HeadingProps, type TextProps } from './typography.js';
+export { useDraft, type Draft } from './use-draft.js';

@@ -148,7 +148,9 @@ describe('MortgagePage', () => {
     await calculate();
 
     expect(
-      await screen.findByText(/The scheme ended in Yerevan for agreements signed on or after/),
+      await screen.findByText(
+        /The scheme ended in Yerevan for agreements signed on or after January 1, 2025/,
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/YEREVAN/)).not.toBeInTheDocument();
   });

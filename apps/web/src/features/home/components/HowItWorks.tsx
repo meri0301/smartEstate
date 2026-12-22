@@ -2,7 +2,9 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Heading, Text, cn } from '../../../shared/ui/index.js';
 import { STEP_ARTWORK, cssUrl } from '../assets.js';
-import { HOW_IT_WORKS_ID } from './LandingHeader.js';
+
+/** Anchor target for the footer's "How it works" link. */
+export const HOW_IT_WORKS_ID = 'how-it-works';
 
 /** Names the section for assistive technology, so it is reachable as a region. */
 const HEADING_ID = 'how-it-works-heading';
@@ -37,7 +39,7 @@ export function HowItWorks(): JSX.Element {
     <section
       id={HOW_IT_WORKS_ID}
       aria-labelledby={HEADING_ID}
-      className="mt-16 scroll-mt-8 md:mt-20"
+      className="mt-16 scroll-mt-24 md:mt-20"
     >
       <Heading as="h2" size="md" id={HEADING_ID}>
         {t('howItWorks.title')}

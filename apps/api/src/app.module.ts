@@ -14,6 +14,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { RedisModule } from './infrastructure/redis/redis.module.js';
 import { AlternativesModule } from './modules/alternatives/alternatives.module.js';
 import { ExperimentsModule } from './modules/experiments/experiments.module.js';
+import { FavoritesModule } from './modules/favorites/favorites.module.js';
 import { InteractionsModule } from './modules/interactions/interactions.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -69,6 +70,7 @@ function loggerParams(config: AppConfig): Params {
     AdminModule,
     AlternativesModule,
     ExperimentsModule,
+    FavoritesModule,
     InteractionsModule,
     AuthModule,
     UsersModule,

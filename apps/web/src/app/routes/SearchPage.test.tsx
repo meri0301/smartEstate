@@ -75,6 +75,8 @@ const json = (body: unknown): Response =>
 /** Every search request the page made, newest last. */
 const searchUrls: URL[] = [];
 const hybridUrls: URL[] = [];
+/** The filters each ranked search was sent, undefined where it sent none. */
+const hybridFilters: unknown[] = [];
 
 /** What the parse endpoint should answer with, when a test exercises it. */
 const parseStub: { filters: Record<string, unknown>; unmapped: string[]; status: number } = {
@@ -92,7 +94,7 @@ const hybridStub: {
 } = { arms: ['lexical', 'semantic'], unmapped: [], results: [] };
 
 function stubApi(page: ListingsPage): void {
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = new URL((input as Request).url);
     if (url.pathname === '/api/districts') {
       return Promise.resolve(json(districts));
@@ -114,6 +116,7 @@ function stubApi(page: ListingsPage): void {
     }
     if (url.pathname === '/api/search/hybrid') {
       hybridUrls.push(url);
+      hybridFilters.push(((await (input as Request).json()) as { filters?: unknown }).filters);
       return Promise.resolve(
         json({
           query: 'typed',
@@ -157,6 +160,7 @@ beforeEach(() => {
   parseStub.filters = {};
   parseStub.unmapped = [];
   hybridUrls.length = 0;
+  hybridFilters.length = 0;
   hybridStub.arms = ['lexical', 'semantic'];
   hybridStub.semanticSkipped = undefined;
   hybridStub.unmapped = [];
@@ -171,7 +175,7 @@ afterEach(() => {
 
 describe('the search screen', () => {
   it('lists what the API returned, with the price, size and district of each', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     renderAt('/en/listings');
 
     const card = await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -181,14 +185,14 @@ describe('the search screen', () => {
   });
 
   it('says so when nothing matched, rather than showing an empty grid', async () => {
-    stubApi({ items: [], nextCursor: null });
+    stubApi({ items: [], nextCursor: null, total: 0 });
     renderAt('/en/listings');
 
     expect(await screen.findByText('No listings match these filters')).toBeInTheDocument();
   });
 
   it('reads the filters out of the URL and sends them to the API', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     renderAt('/en/listings?priceMax=50000000&districts=arabkir&hasElevator=true');
 
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -200,7 +204,7 @@ describe('the search screen', () => {
   });
 
   it('puts a filter chosen in the panel into the URL, so the search can be shared', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     const router = renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -215,7 +219,7 @@ describe('the search screen', () => {
   });
 
   it('changes the sort through the URL as well', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     const router = renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -231,7 +235,7 @@ describe('the search screen', () => {
   });
 
   it('clears every filter but keeps the sort', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     const router = renderAt('/en/listings?sort=price_asc&districts=arabkir&hasParking=true');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -243,7 +247,7 @@ describe('the search screen', () => {
   });
 
   it('hands the map the listings it found when the reader switches view', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     const router = renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -257,14 +261,17 @@ describe('the search screen', () => {
   });
 
   it('offers more results only while the API says there are more', async () => {
-    stubApi({ items: [listing()], nextCursor: 'next' });
+    stubApi({ items: [listing()], nextCursor: 'next', total: 340 });
     renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
     expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument();
+    // The count is of everything that matched, not of the page that was loaded.
+    expect(screen.getByText('340 listings')).toBeInTheDocument();
+    expect(screen.getByText('1 of 340 shown')).toBeInTheDocument();
   });
 
   it('shows a chip for every filter in force, however it got there', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     renderAt('/en/listings?districts=arabkir&priceMax=60000000');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -274,7 +281,7 @@ describe('the search screen', () => {
   });
 
   it('removes a filter when its chip is dismissed', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     const router = renderAt('/en/listings?districts=arabkir&priceMax=60000000');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
 
@@ -287,7 +294,7 @@ describe('the search screen', () => {
   });
 
   it('turns a typed sentence into filters the reader can see and change', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     parseStub.filters = { roomsMin: 2, roomsMax: 2, districts: ['kentron'] };
     const router = renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -306,8 +313,9 @@ describe('the search screen', () => {
   });
 
   it('answers the phrases no filter could express, by ranking on them', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     parseStub.filters = { districts: ['kentron'] };
+    parseStub.unmapped = ['quiet', 'school'];
     hybridStub.unmapped = ['quiet', 'school'];
     hybridStub.results = [listing({ title: 'Quiet flat by the park' })];
     renderAt('/en/listings');
@@ -326,7 +334,8 @@ describe('the search screen', () => {
   });
 
   it('puts the sentence in the address, so a ranked search is shareable', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
+    parseStub.unmapped = ['quiet', 'school'];
     hybridStub.results = [listing()];
     const router = renderAt('/en/listings');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -343,7 +352,7 @@ describe('the search screen', () => {
   });
 
   it('ranks rather than lists when the address carries a sentence', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     hybridStub.results = [listing({ title: 'Ranked first' })];
     renderAt('/en/listings?q=quiet%20flat');
 
@@ -355,7 +364,7 @@ describe('the search screen', () => {
   });
 
   it('offers no sort beside a ranking, because the ranking is the order', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     hybridStub.results = [listing()];
     renderAt('/en/listings?q=quiet%20flat');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -364,7 +373,7 @@ describe('the search screen', () => {
   });
 
   it('says when it could only match words, rather than pretending it matched meaning', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     hybridStub.arms = ['lexical'];
     hybridStub.semanticSkipped = 'not-indexed';
     hybridStub.results = [listing()];
@@ -374,7 +383,7 @@ describe('the search screen', () => {
   });
 
   it('returns to the ordinary list when the sentence is cleared', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     hybridStub.results = [listing()];
     const router = renderAt('/en/listings?q=quiet%20flat&districts=arabkir');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -389,7 +398,7 @@ describe('the search screen', () => {
   });
 
   it('leaves the filters alone when the sentence cannot be read at all', async () => {
-    stubApi({ items: [listing()], nextCursor: null });
+    stubApi({ items: [listing()], nextCursor: null, total: 1 });
     parseStub.status = 503;
     const router = renderAt('/en/listings?districts=arabkir');
     await screen.findByRole('link', { name: /Bright three-room flat/ });
@@ -422,5 +431,196 @@ describe('the search screen', () => {
 
     expect(await screen.findByText('The search could not be completed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('folds the filters away on a small screen, and leads from them to the results', async () => {
+    stubApi({ items: [listing()], nextCursor: 'next', total: 340 });
+    renderAt('/en/listings?districts=arabkir&hasParking=true');
+    await screen.findByRole('link', { name: /Bright three-room flat/ });
+
+    // jsdom has no viewport, so what is asserted is the state and not the layout.
+    const toggle = screen.getByRole('button', { name: 'Filters (2)' });
+    const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(body).toHaveClass('max-lg:hidden');
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(body).not.toHaveClass('max-lg:hidden');
+
+    // Choosing a filter must not fold the panel under the reader's finger.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Kentron' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Show 340 listings' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
+  describe('typing a number', () => {
+    const field = (name: string, index = 0): HTMLElement => {
+      const found = screen.getAllByRole('textbox', { name })[index];
+      if (found === undefined) {
+        throw new Error(`no field ${name}`);
+      }
+      return found;
+    };
+    const open = async (path = '/en/listings') => {
+      stubApi({ items: [listing()], nextCursor: null, total: 1 });
+      const router = renderAt(path);
+      await screen.findByRole('link', { name: /Bright three-room flat/ });
+      return router;
+    };
+
+    it('searches once, for the whole number', async () => {
+      const router = await open();
+      const before = searchUrls.length;
+
+      await userEvent.type(field('Built from'), '1990');
+
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?yearMin=1990');
+      });
+      await waitFor(() => {
+        expect(searchUrls.slice(before).map((url) => url.searchParams.get('yearMin'))).toEqual([
+          '1990',
+        ]);
+      });
+    });
+
+    it('searches at once on Enter', async () => {
+      const router = await open();
+      await userEvent.type(field('Built from'), '1990{Enter}');
+      expect(router.state.location.search).toBe('?yearMin=1990');
+    });
+
+    it.each([
+      ['82.5', '82.5'],
+      ['82,5', '82.5'],
+    ])('accepts an area of %s', async (typed, sent) => {
+      const router = await open();
+      await userEvent.type(field('Area from, m²'), typed);
+      await userEvent.tab();
+      expect(router.state.location.search).toBe(`?areaMin=${sent}`);
+      expect(field('Area from, m²')).toHaveValue(typed);
+    });
+
+    it('accepts a price pasted with spaces', async () => {
+      const router = await open();
+      await userEvent.click(field('To'));
+      await userEvent.paste('60 000 000');
+      await userEvent.tab();
+      expect(router.state.location.search).toBe('?priceMax=60000000');
+    });
+
+    it('explains a range that is the wrong way round and keeps the results', async () => {
+      const router = await open('/en/listings?priceMin=30000000');
+      await userEvent.type(field('To'), '6');
+      await userEvent.tab();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('“From” is larger than “To”.');
+      expect(router.state.location.search).toBe('?priceMin=30000000');
+      expect(screen.getByRole('link', { name: /Bright three-room flat/ })).toBeInTheDocument();
+    });
+
+    it('explains a room count nobody can search for', async () => {
+      const router = await open();
+      await userEvent.type(field('From', 1), '20');
+      await userEvent.tab();
+      expect(screen.getByRole('alert')).toHaveTextContent('Enter a number from 1 to 10.');
+      expect(router.state.location.search).toBe('');
+    });
+
+    it('follows the address when a filter goes away by other means', async () => {
+      const router = await open('/en/listings?yearMin=1990');
+      expect(field('Built from')).toHaveValue('1990');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Remove Built from 1990' }));
+      await waitFor(() => {
+        expect(field('Built from')).toHaveValue('');
+      });
+
+      await router.navigate(-1);
+      await waitFor(() => {
+        expect(field('Built from')).toHaveValue('1990');
+      });
+    });
+
+    it('does not lose a number still being typed when another filter is ticked', async () => {
+      const router = await open();
+      await userEvent.type(field('Built from'), '1990');
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Kentron' }));
+
+      await waitFor(() => {
+        expect(router.state.location.search).toContain('districts=kentron');
+      });
+      expect(router.state.location.search).toContain('yearMin=1990');
+    });
+  });
+
+  describe('a sentence and the filters beside it', () => {
+    it('sends the filters only the panel can set', async () => {
+      stubApi({ items: [], nextCursor: null, total: 0 });
+      hybridStub.results = [listing()];
+      renderAt('/en/listings?q=quiet&docsVerified=true&yearMin=1990');
+      await screen.findByRole('link', { name: /Bright three-room flat/ });
+
+      expect(hybridFilters).toEqual([{ docsVerified: true, yearMin: 1990 }]);
+    });
+
+    it('reads a bare link once, and stays unfiltered after the last chip is removed', async () => {
+      stubApi({ items: [], nextCursor: null, total: 0 });
+      parseStub.filters = { districts: ['kentron'] };
+      hybridStub.results = [listing()];
+      const router = renderAt('/en/listings?q=quiet%20flat%20in%20Kentron');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove Kentron' }));
+
+      await waitFor(() => {
+        expect(hybridFilters.at(-1)).toEqual({});
+      });
+      expect(hybridFilters[0]).toBeUndefined();
+      expect(router.state.location.search).toContain('filters=none');
+      expect(screen.queryByRole('button', { name: 'Remove Kentron' })).not.toBeInTheDocument();
+    });
+
+    it('lists rather than ranks when the filters said everything', async () => {
+      stubApi({ items: [listing()], nextCursor: null, total: 1 });
+      parseStub.filters = { districts: ['kentron'] };
+      const router = renderAt('/en/listings');
+      const box = await screen.findByRole('textbox', { name: /Describe what you are looking for/ });
+      await userEvent.type(box, 'flat in Kentron{Enter}');
+
+      await waitFor(() => {
+        expect(router.state.location.search).toBe('?districts=kentron');
+      });
+      expect(hybridUrls).toHaveLength(0);
+      expect(screen.getByRole('combobox', { name: 'Sort by' })).toBeInTheDocument();
+      // The words stay in the box, to be added to.
+      expect(box).toHaveValue('flat in Kentron');
+    });
+
+    it('empties the box with the sentence, and clears the sentence with the box', async () => {
+      stubApi({ items: [listing()], nextCursor: null, total: 1 });
+      hybridStub.results = [listing()];
+      const router = renderAt('/en/listings?q=quiet%20flat');
+      const box = await screen.findByRole('textbox', { name: /Describe what you are looking for/ });
+      expect(box).toHaveValue('quiet flat');
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Clear the sentence' }));
+      await waitFor(() => {
+        expect(box).toHaveValue('');
+      });
+
+      await router.navigate(-1);
+      await waitFor(() => {
+        expect(box).toHaveValue('quiet flat');
+      });
+      await userEvent.clear(box);
+      await userEvent.click(screen.getByRole('button', { name: 'Read it' }));
+      await waitFor(() => {
+        expect(router.state.location.search).not.toContain('q=');
+      });
+    });
   });
 });

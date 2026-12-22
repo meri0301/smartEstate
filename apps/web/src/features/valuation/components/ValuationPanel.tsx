@@ -2,7 +2,12 @@ import type { Valuation, ValuationVerdict } from '@smartestate/contracts';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentLocale } from '../../../shared/i18n/I18nProvider.js';
-import { formatAmd, formatDate, formatPercent } from '../../../shared/i18n/formatters.js';
+import {
+  formatAmd,
+  formatDate,
+  formatNumber,
+  formatPercent,
+} from '../../../shared/i18n/formatters.js';
 import { Badge, Card, Heading, Text, type BadgeProps } from '../../../shared/ui/index.js';
 
 export interface ValuationPanelProps {
@@ -61,7 +66,11 @@ export function ValuationPanel({ valuation, askingPriceAmd }: ValuationPanelProp
 
         <Text>
           {t(deviationKey(valuation.deviationPct), {
-            percent: formatPercent(Math.abs(deviation), locale, 1),
+            // Unsigned: the sentence itself says above or below.
+            percent: formatNumber(Math.abs(deviation), locale, {
+              style: 'percent',
+              maximumFractionDigits: 1,
+            }),
             asking: formatAmd(askingPriceAmd, locale),
           })}
         </Text>

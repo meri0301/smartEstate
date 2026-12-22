@@ -23,3 +23,8 @@ process.env.RATE_LIMIT_ENABLED = 'false';
 // value, which is the one thing an integration test must never do quietly. The
 // caching itself is tested where it lives, against a fake.
 delete process.env.REDIS_URL;
+// No model service either, for the same reason: with the compose stack up, a
+// listing published by one file would be embedded by the real encoder and leave
+// a vector behind for the files that start from an empty index. Port 1 refuses
+// at once. Files that need a model start a stub and pass its address.
+process.env.ML_BASE_URL = 'http://127.0.0.1:1';

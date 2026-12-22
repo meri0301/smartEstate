@@ -93,6 +93,6 @@ describe('WhySmartEstate', () => {
   it('renders the Armenian copy, not the English', () => {
     renderAt('hy');
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ինչու SmartEstate');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Ինչո՞ւ SmartEstate');
   });
 });

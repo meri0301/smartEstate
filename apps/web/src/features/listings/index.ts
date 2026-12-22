@@ -14,7 +14,7 @@ export { PriceHistory, type PriceHistoryProps } from './components/PriceHistory.
 export {
   applyParsedFilters,
   toChips,
-  toParsedFilters,
+  toHybridFilters,
   type ChipLabels,
   type FilterChip,
 } from './model/chips.js';

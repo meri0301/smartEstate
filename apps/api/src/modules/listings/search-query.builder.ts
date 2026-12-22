@@ -225,6 +225,18 @@ export function buildSearchStatement(
     LIMIT ${query.limit + 1}`;
 }
 
+/** How many listings the filters match in all, whichever page is being read. */
+export function buildCountStatement(
+  query: ListingSearchQuery,
+  scope: SearchScope = {},
+): Prisma.Sql {
+  return Prisma.sql`SELECT count(*)::int AS total
+    FROM listings l
+    JOIN buildings b ON b.id = l.building_id
+    JOIN districts d ON d.id = l.district_id
+    WHERE ${Prisma.join(buildFilters(query, scope), ' AND ')}`;
+}
+
 export function cursorOf(sort: ListingSort): (row: ListingRow) => CursorPayload {
   const spec = SORT_SPECS[sort];
   return (row) => ({ v: spec.cursorValue(row), id: row.id });

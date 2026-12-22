@@ -46,6 +46,28 @@ describe('parseFilters', () => {
     expect(values.sort).toBe(DEFAULT_SORT);
   });
 
+  it('drops numbers outside the limits the API sets', () => {
+    expect(parse('roomsMin=20').roomsMin).toBeUndefined();
+    expect(parse('yearMin=199').yearMin).toBeUndefined();
+    expect(parse('yearMin=1990').yearMin).toBe(1990);
+  });
+
+  it('drops an upper end below the lower one, which the API would refuse', () => {
+    const values = parse(
+      'priceMin=30000000&priceMax=6&roomsMin=3&roomsMax=1&areaMin=80&areaMax=20',
+    );
+    expect(values).toMatchObject({ priceMin: 30_000_000, roomsMin: 3, areaMin: 80 });
+    expect(values.priceMax).toBeUndefined();
+    expect(values.roomsMax).toBeUndefined();
+    expect(values.areaMax).toBeUndefined();
+  });
+
+  it('tells "without a lift" from "it does not matter"', () => {
+    expect(parse('hasElevator=false')).toMatchObject({ hasElevator: false, noElevator: true });
+    expect(parse('')).toMatchObject({ hasElevator: false, noElevator: false });
+    expect(toQuery(parse('hasElevator=false'), 'en')).toMatchObject({ hasElevator: 'false' });
+  });
+
   it('removes duplicates from a list', () => {
     expect(parse('districts=kentron,kentron,arabkir').districts).toEqual(['kentron', 'arabkir']);
   });
@@ -93,7 +115,9 @@ describe('toSearchParams', () => {
       buildingTypes: ['STONE', 'MONOLITH'],
       conditions: ['GOOD'],
       hasElevator: true,
-      hasParking: true,
+      hasParking: false,
+      noElevator: false,
+      noParking: true,
       docsVerified: true,
       excludeGroundFloor: true,
       excludeTopFloor: true,

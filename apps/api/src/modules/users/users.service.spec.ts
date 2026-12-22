@@ -23,6 +23,7 @@ const user = {
     budgetMinAmd: 30_000_000n,
     budgetMaxAmd: null,
     preferredRooms: [2, 3],
+    preferredDistricts: ['arabkir'],
     priorities: { price: 0.6, commute: 0.4, junk: 'no' },
     commuteAnchorLabel: null,
     onboardingCompletedAt: null,
@@ -95,6 +96,7 @@ describe('UsersService', () => {
       budgetMinAmd: 30_000_000,
       budgetMaxAmd: 60_000_000,
       preferredRooms: [2],
+      preferredDistricts: ['kentron'],
       priorities: { price: 1 },
       commuteAnchor: { lat: 40.18, lon: 44.51, label: 'Work' },
     });
@@ -102,6 +104,7 @@ describe('UsersService', () => {
       data: Record<string, unknown>;
     };
     expect(updateArgs.data.budgetMinAmd).toBe(30_000_000n);
+    expect(updateArgs.data.preferredDistricts).toEqual(['kentron']);
     expect(updateArgs.data.commuteAnchorLabel).toBe('Work');
     expect(updateArgs.data.onboardingCompletedAt).toBeInstanceOf(Date);
     expect(mocks.prisma.$executeRaw).toHaveBeenCalledTimes(1);
@@ -112,6 +115,7 @@ describe('UsersService', () => {
       budgetMinAmd: null,
       budgetMaxAmd: null,
       preferredRooms: [],
+      preferredDistricts: [],
       priorities: {},
       commuteAnchor: null,
     });

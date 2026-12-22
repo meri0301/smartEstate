@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyParsedFilters, toChips, type ChipLabels } from './chips.js';
+import { applyParsedFilters, toChips, toHybridFilters, type ChipLabels } from './chips.js';
 import { EMPTY_FILTERS, type ListingFilterValues } from './filters.js';
 
 /** Echoes the key and its parameters, so a test can assert on both. */
@@ -136,5 +136,35 @@ describe('applyParsedFilters', () => {
       'district:arabkir',
       'excludeGroundFloor',
     ]);
+  });
+});
+
+describe('toHybridFilters', () => {
+  it('is empty when nothing is filtering', () => {
+    expect(toHybridFilters(EMPTY_FILTERS)).toEqual({});
+  });
+
+  it('carries every filter that shows as a chip, and the map area', () => {
+    const values: ListingFilterValues = {
+      ...EMPTY_FILTERS,
+      districts: ['kentron'],
+      yearMin: 1990,
+      docsVerified: true,
+      bbox: '44.4,40.1,44.6,40.3',
+    };
+
+    expect(toHybridFilters(values)).toEqual({
+      districts: ['kentron'],
+      yearMin: 1990,
+      docsVerified: true,
+      bbox: { minLon: 44.4, minLat: 40.1, maxLon: 44.6, maxLat: 40.3 },
+    });
+  });
+
+  it('keeps "without a lift" through the URL, as a chip of its own', () => {
+    const values = applyParsedFilters({ hasElevator: false }, EMPTY_FILTERS);
+
+    expect(toChips(values, labels).map((chip) => chip.id)).toEqual(['noElevator']);
+    expect(toHybridFilters(values)).toEqual({ hasElevator: false });
   });
 });

@@ -195,6 +195,8 @@ model Profile {
   budgetMinAmd        BigInt?   @map("budget_min_amd")
   budgetMaxAmd        BigInt?   @map("budget_max_amd")
   preferredRooms      Int[]     @map("preferred_rooms")
+  /// District slugs the buyer would live in; empty means anywhere.
+  preferredDistricts  String[]  @default([]) @map("preferred_districts")
   /// Workplace / university used as the commute reference point.
   commuteAnchor       Unsupported("geometry(Point, 4326)")? @map("commute_anchor")
   commuteAnchorLabel  String?   @map("commute_anchor_label")

@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import type { HybridSearchResponse, Locale, ParsedFilters } from '@smartestate/contracts';
+import type { HybridSearchResponse, HybridFilters, Locale } from '@smartestate/contracts';
 import type { ApiError } from '../../../shared/api/api-error.js';
 import { api } from '../../../shared/api/client.js';
 import { apiRequest } from '../../../shared/api/request.js';
@@ -10,14 +10,14 @@ const STALE_MS = 5 * 60 * 1000;
 export interface HybridSearchInput {
   query: string | undefined;
   /**
-   * The filters the reader has settled on.
+   * The filters the reader has settled on, or undefined for a link whose
+   * sentence has not been read yet.
    *
-   * Sent only when there are some. An empty object is a meaningful answer on the
-   * wire — it says the reader cleared every chip — so sending one for a link
-   * that has simply not been parsed yet would drop the sentence's own
-   * constraints and return listings it had ruled out.
+   * The two are different answers. An empty object says every chip was removed;
+   * sending one for an unread link would drop the sentence's own constraints and
+   * return listings it had ruled out.
    */
-  filters: ParsedFilters;
+  filters: HybridFilters | undefined;
   locale: Locale;
   limit?: number;
 }
@@ -52,7 +52,7 @@ export function useHybridSearch(
           body: {
             query: query ?? '',
             limit,
-            ...(Object.keys(filters).length === 0 ? {} : { filters }),
+            ...(filters === undefined ? {} : { filters }),
           },
         }),
       ),

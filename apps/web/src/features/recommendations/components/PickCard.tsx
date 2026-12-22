@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { useCurrentLocale } from '../../../shared/i18n/I18nProvider.js';
 import { formatAmd, formatNumber } from '../../../shared/i18n/formatters.js';
 import { Badge, Button, Card, Heading, Text } from '../../../shared/ui/index.js';
+import { SaveButton } from '../../favorites/index.js';
 
 export interface PickCardProps {
   item: RankedListing;
@@ -12,6 +13,8 @@ export interface PickCardProps {
   to: string;
   /** Called for every outcome worth recording: opening, saving, dismissing. */
   onInteract: (type: 'VIEW' | 'FAVORITE' | 'UNFAVORITE' | 'DISMISS') => void;
+  /** Runs before a visitor is sent to sign in, so the page can keep its answers. */
+  onLeave: () => void;
 }
 
 /**
@@ -27,10 +30,9 @@ export interface PickCardProps {
  * the listing, so each one is reported — including dismissal, which is the
  * clearest verdict a reader gives and the one most interfaces throw away.
  */
-export function PickCard({ item, to, onInteract }: PickCardProps): JSX.Element {
+export function PickCard({ item, to, onInteract, onLeave }: PickCardProps): JSX.Element {
   const { t } = useTranslation(['picks', 'listings']);
   const locale = useCurrentLocale();
-  const [saved, setSaved] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   const strengths = item.explanation.highlights.filter((h) => h.kind === 'strength');
@@ -90,18 +92,14 @@ export function PickCard({ item, to, onInteract }: PickCardProps): JSX.Element {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant={saved ? 'primary' : 'outline'}
-          size="sm"
-          aria-pressed={saved}
-          onClick={() => {
-            const next = !saved;
-            setSaved(next);
-            onInteract(next ? 'FAVORITE' : 'UNFAVORITE');
+        {/* The press is evidence about the ranking whether or not it needs a sign-in first. */}
+        <SaveButton
+          listing={item.listing}
+          onToggle={(saved) => {
+            onInteract(saved ? 'FAVORITE' : 'UNFAVORITE');
           }}
-        >
-          {t(saved ? 'picks:results.unfavourite' : 'picks:results.favourite')}
-        </Button>
+          onLeave={onLeave}
+        />
         <Button
           variant="ghost"
           size="sm"

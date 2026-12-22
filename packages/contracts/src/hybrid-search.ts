@@ -38,6 +38,31 @@ export const SEMANTIC_SKIP_REASONS = [
 export const semanticSkipReasonSchema = z.enum(SEMANTIC_SKIP_REASONS);
 export type SemanticSkipReason = z.infer<typeof semanticSkipReasonSchema>;
 
+/**
+ * The filters a ranking can be held to.
+ *
+ * Everything a sentence can set, plus what only the filter panel and the map can.
+ * A reader who ticks "verified documents" beside a sentence has narrowed the
+ * search, and a ranking that could not be told so would show a filter that does
+ * nothing.
+ */
+export const hybridFiltersSchema = parsedFiltersSchema.extend({
+  // Typed by hand here, so wider than the areas a sentence is trusted to mean.
+  areaMin: z.number().min(0).optional(),
+  areaMax: z.number().min(0).optional(),
+  yearMin: z.number().int().min(1850).optional(),
+  docsVerified: z.boolean().optional(),
+  bbox: z
+    .object({
+      minLon: z.number().min(-180).max(180),
+      minLat: z.number().min(-90).max(90),
+      maxLon: z.number().min(-180).max(180),
+      maxLat: z.number().min(-90).max(90),
+    })
+    .optional(),
+});
+export type HybridFilters = z.infer<typeof hybridFiltersSchema>;
+
 export const hybridSearchBodySchema = z.object({
   query: z.string().trim().min(1).max(300),
   /**
@@ -50,9 +75,10 @@ export const hybridSearchBodySchema = z.object({
    * Filters to apply instead of the ones parsed from the sentence.
    *
    * Sent when the reader has corrected a chip: their edit is the intent, and
-   * re-parsing the original sentence would quietly undo it.
+   * re-parsing the original sentence would quietly undo it. An empty object is
+   * an answer too: every chip was removed.
    */
-  filters: parsedFiltersSchema.optional(),
+  filters: hybridFiltersSchema.optional(),
 });
 export type HybridSearchBody = z.infer<typeof hybridSearchBodySchema>;
 export type HybridSearchBodyInput = z.input<typeof hybridSearchBodySchema>;
@@ -77,7 +103,7 @@ export const hybridSearchResponseSchema = z.object({
   /** What was typed, echoed back beside the chips. */
   query: z.string(),
   /** The filters that were applied, whether parsed or supplied. */
-  filters: parsedFiltersSchema,
+  filters: hybridFiltersSchema,
   /** Phrases the parser could not turn into a filter. The semantic arm is their answer. */
   unmapped: z.array(z.string()).max(10),
   /** How the filters were arrived at: `model`/`cache` mean a model read the sentence. */

@@ -197,6 +197,41 @@ describe('hybrid search', () => {
       }
     });
 
+    it('takes an empty set of filters to mean every one was removed', async () => {
+      const result = await search({ query: 'apartment in Arabkir', filters: {}, limit: 50 });
+
+      expect(result.filters).toEqual({});
+      expect(
+        new Set(result.results.map((entry) => entry.listing.district.slug)).size,
+      ).toBeGreaterThan(1);
+    });
+
+    it('holds the ranking to the filters only the panel and the map can set', async () => {
+      const bbox = { minLon: 44.45, minLat: 40.15, maxLon: 44.55, maxLat: 40.2 };
+      const result = await search({
+        query: 'apartment',
+        filters: { docsVerified: true, yearMin: 1980, bbox },
+        limit: 50,
+      });
+
+      expect(result.results.length).toBeGreaterThan(0);
+      const matching = await app.prisma().listing.findMany({
+        where: {
+          id: { in: result.results.map((entry) => entry.listing.id) },
+          ownershipDocs: 'VERIFIED',
+          building: { constructionYear: { gte: 1980 } },
+        },
+        select: { id: true },
+      });
+      expect(matching).toHaveLength(result.results.length);
+      for (const { listing } of result.results) {
+        expect(listing.location.lon).toBeGreaterThanOrEqual(bbox.minLon);
+        expect(listing.location.lon).toBeLessThanOrEqual(bbox.maxLon);
+        expect(listing.location.lat).toBeGreaterThanOrEqual(bbox.minLat);
+        expect(listing.location.lat).toBeLessThanOrEqual(bbox.maxLat);
+      }
+    });
+
     it('reports the phrases no filter could express, which is what the vectors answer', async () => {
       const result = await search({ query: 'quiet flat near a school in Kentron' });
 

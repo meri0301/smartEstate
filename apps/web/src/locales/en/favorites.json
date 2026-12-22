@@ -1,0 +1,15 @@
+{
+  "title": "Favourites",
+  "intro": "The apartments you saved, on every device you sign in from.",
+  "count": "{count, plural, one {# saved apartment} other {# saved apartments}}",
+  "empty": "Nothing saved yet",
+  "emptyHint": "Press Save on any apartment and it will be waiting here.",
+  "browse": "Browse listings",
+  "signInPrompt": "Sign in to see the apartments you saved.",
+  "unavailable": "{count, plural, one {# apartment you saved is no longer listed.} other {# apartments you saved are no longer listed.}}",
+  "loadFailed": "Your favourites could not be loaded.",
+  "save": "Save",
+  "saved": "Saved",
+  "savedToast": "Saved to your favourites",
+  "changeFailed": "Your favourites could not be updated. Please try again."
+}

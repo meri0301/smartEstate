@@ -31,14 +31,18 @@ describe('HomePage', () => {
     expect(headline).toHaveTextContent('Get an AI-powered valuation in seconds.');
   });
 
-  it('wears the landing chrome, not the app chrome', async () => {
-    // The app header carries a search link; the design's landing header does
-    // not, and two headers on one page would be a bug rather than a style.
+  it('wears the same header as the rest of the product', async () => {
     renderAt('/en');
 
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getAllByRole('banner')).toHaveLength(1);
-    expect(screen.queryByRole('link', { name: 'Search' })).not.toBeInTheDocument();
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/en/listings',
+      '/en/picks',
+      '/en/mortgage',
+      '/en#valuation',
+    ]);
   });
 
   it('keeps language and theme reachable from the first page a visitor sees', async () => {
@@ -50,40 +54,11 @@ describe('HomePage', () => {
     expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeInTheDocument();
   });
 
-  it('sends the hero to the calculator and the header into the app', async () => {
-    // The design funnels a visitor towards valuing the property in front of
-    // them; the catalogue has to stay reachable from somewhere, and that is
-    // what the header's button is for. Each is named after where it goes,
-    // because two buttons that both said "start" said nothing.
+  it('sends the hero to the calculator', async () => {
     renderAt('/en');
 
     await screen.findByRole('heading', { level: 1 });
-    // Scoped to the header: the footer links to the catalogue under the same
-    // name, which is correct — one destination, one name.
-    const header = screen.getByRole('banner');
-    expect(within(header).getByRole('link', { name: 'Browse listings' })).toHaveAttribute(
-      'href',
-      '/en/listings',
-    );
     expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '#valuation');
-  });
-
-  it('links the nav only to sections that exist', async () => {
-    renderAt('/en');
-    await screen.findByRole('heading', { level: 1 });
-
-    // Scoped to the header: the footer repeats these names by design, and an
-    // unscoped lookup would match both.
-    const nav = within(screen.getByRole('banner')).getByRole('navigation', { name: 'Landing' });
-    expect(within(nav).getByRole('link', { name: 'How it works' })).toHaveAttribute(
-      'href',
-      '#how-it-works',
-    );
-    expect(within(nav).getByRole('link', { name: 'Valuation' })).toHaveAttribute(
-      'href',
-      '#valuation',
-    );
-    expect(within(nav).getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '#faq');
   });
 
   it('never points a link at a section that is not on the page', async () => {
@@ -114,17 +89,6 @@ describe('HomePage', () => {
       'Let AI analyze the market',
       'Get a smart buying recommendation',
     ]);
-  });
-
-  it('jumps to the steps from the header', async () => {
-    renderAt('/en');
-    await screen.findByRole('heading', { level: 1 });
-
-    const nav = within(screen.getByRole('banner')).getByRole('navigation', { name: 'Landing' });
-    expect(within(nav).getByRole('link', { name: 'How it works' })).toHaveAttribute(
-      'href',
-      '#how-it-works',
-    );
   });
 
   it('switches language without leaving the page', async () => {

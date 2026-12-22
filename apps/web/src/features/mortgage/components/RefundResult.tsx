@@ -2,7 +2,7 @@ import type { IneligibilityReason, MortgageRefund } from '@smartestate/contracts
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentLocale } from '../../../shared/i18n/I18nProvider.js';
-import { formatAmd, formatNumber } from '../../../shared/i18n/formatters.js';
+import { formatAmd, formatDate, formatNumber } from '../../../shared/i18n/formatters.js';
 import { Badge, Card, Heading, Text } from '../../../shared/ui/index.js';
 
 export interface RefundResultProps {
@@ -178,6 +178,9 @@ function Reason({ reason }: { reason: IneligibilityReason }): JSX.Element {
       params[key] = t(`marz.${value}` as never);
     } else if (key === 'maxPropertyValueAmd' && typeof value === 'number') {
       params[key] = formatAmd(value, locale);
+    } else if (key.endsWith('Date') && typeof value === 'string') {
+      // A calendar date, so it is read as local midnight and cannot slip a day.
+      params[key] = formatDate(`${value}T00:00:00`, locale, 'long');
     } else {
       params[key] = value;
     }

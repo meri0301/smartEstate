@@ -9,11 +9,10 @@ import type {
   CreateListingBody,
   ListingDetail,
   ListingSearchQuery,
-  ListingSummary,
+  ListingsPage,
   ListingTransition,
   ListingTransitionBody,
   Locale,
-  Page,
   Role,
   UpdateListingBody,
 } from '@smartestate/contracts';
@@ -87,9 +86,12 @@ export class ListingsService {
     query: ListingSearchQuery,
     viewer: AuthenticatedUser | undefined,
     locale: Locale,
-  ): Promise<Page<ListingSummary>> {
+  ): Promise<ListingsPage> {
     const { effective, scope } = scopeSearch(query, viewer);
-    const rows = await this.repository.search(effective, scope);
+    const [rows, total] = await Promise.all([
+      this.repository.search(effective, scope),
+      this.repository.count(effective, scope),
+    ]);
     const page = toPage(rows, effective.limit, cursorOf(effective.sort));
     const ids = page.items.map((row) => row.id);
     const [translations, thumbnails] = await Promise.all([
@@ -106,6 +108,7 @@ export class ListingsService {
         ),
       ),
       nextCursor: page.nextCursor,
+      total,
     };
   }
 

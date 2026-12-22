@@ -278,7 +278,10 @@ export const listingDetailSchema = listingSummarySchema.extend({
 });
 export type ListingDetail = z.infer<typeof listingDetailSchema>;
 
-export const listingsPageSchema = pageSchema(listingSummarySchema);
+export const listingsPageSchema = pageSchema(listingSummarySchema).extend({
+  /** Every listing the filters match, not just the ones on this page. */
+  total: z.number().int().min(0),
+});
 export type ListingsPage = z.infer<typeof listingsPageSchema>;
 
 // ---------------------------------------------------------------------------

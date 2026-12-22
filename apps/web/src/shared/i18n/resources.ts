@@ -1,5 +1,6 @@
 import enAlternatives from '../../locales/en/alternatives.json';
 import enAuth from '../../locales/en/auth.json';
+import enFavorites from '../../locales/en/favorites.json';
 import enExperiments from '../../locales/en/experiments.json';
 import enMortgage from '../../locales/en/mortgage.json';
 import enPicks from '../../locales/en/picks.json';
@@ -10,6 +11,7 @@ import enListings from '../../locales/en/listings.json';
 import enValuation from '../../locales/en/valuation.json';
 import hyAlternatives from '../../locales/hy/alternatives.json';
 import hyAuth from '../../locales/hy/auth.json';
+import hyFavorites from '../../locales/hy/favorites.json';
 import hyExperiments from '../../locales/hy/experiments.json';
 import hyMortgage from '../../locales/hy/mortgage.json';
 import hyPicks from '../../locales/hy/picks.json';
@@ -20,6 +22,7 @@ import hyListings from '../../locales/hy/listings.json';
 import hyValuation from '../../locales/hy/valuation.json';
 import ruAlternatives from '../../locales/ru/alternatives.json';
 import ruAuth from '../../locales/ru/auth.json';
+import ruFavorites from '../../locales/ru/favorites.json';
 import ruExperiments from '../../locales/ru/experiments.json';
 import ruMortgage from '../../locales/ru/mortgage.json';
 import ruPicks from '../../locales/ru/picks.json';
@@ -48,6 +51,7 @@ export const NAMESPACES = [
   'picks',
   'experiments',
   'auth',
+  'favorites',
   'errors',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
@@ -65,6 +69,7 @@ export const resources = {
     picks: enPicks,
     experiments: enExperiments,
     auth: enAuth,
+    favorites: enFavorites,
     errors: enErrors,
   },
   hy: {
@@ -77,6 +82,7 @@ export const resources = {
     picks: hyPicks,
     experiments: hyExperiments,
     auth: hyAuth,
+    favorites: hyFavorites,
     errors: hyErrors,
   },
   ru: {
@@ -89,6 +95,7 @@ export const resources = {
     picks: ruPicks,
     experiments: ruExperiments,
     auth: ruAuth,
+    favorites: ruFavorites,
     errors: ruErrors,
   },
 } as const;

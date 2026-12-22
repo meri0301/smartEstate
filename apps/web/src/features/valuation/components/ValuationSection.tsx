@@ -24,7 +24,7 @@ export function ValuationSection(): JSX.Element {
   const quote = useValuationQuote();
 
   return (
-    <section id={VALUATION_ID} aria-labelledby={HEADING_ID} className="mt-16 scroll-mt-8 md:mt-20">
+    <section id={VALUATION_ID} aria-labelledby={HEADING_ID} className="mt-16 scroll-mt-24 md:mt-20">
       <div className="flex max-w-2xl flex-col gap-2">
         <Heading as="h2" size="md" id={HEADING_ID}>
           {t('quote.title')}
@@ -40,7 +40,7 @@ export function ValuationSection(): JSX.Element {
           }}
         />
 
-        <Card tone="muted" padding="lg" className="md:sticky md:top-8">
+        <Card tone="muted" padding="lg" className="md:sticky md:top-24">
           {quote.isPending && (
             <div className="flex flex-col gap-3">
               <Skeleton className="h-6 w-1/2" />

@@ -1,14 +1,6 @@
-import type {
-  ApiError,
-  Building,
-  ListingDetail,
-  ListingSummary,
-  Page,
-} from '@smartestate/contracts';
+import type { ApiError, Building, ListingDetail, ListingsPage } from '@smartestate/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registerUser, startTestApp, type TestApp } from './setup/test-app.js';
-
-type ListingsPage = Page<ListingSummary>;
 
 /** Republic Square, Kentron. */
 const KENTRON_POINT = { lat: 40.1776, lon: 44.5126 };
@@ -70,6 +62,24 @@ describe('listings search', () => {
       expect(item.floor).toBeGreaterThan(1);
       expect(item.floor).toBeLessThan(item.totalFloors);
     }
+  });
+
+  it('counts everything the filters match, on every page alike', async () => {
+    const all = await search('?limit=5');
+    expect(all.total).toBe(await app.prisma().listing.count({ where: { status: 'PUBLISHED' } }));
+
+    const first = await search('?districts=kentron&limit=2');
+    const second = await search(`?districts=kentron&limit=2&cursor=${String(first.nextCursor)}`);
+    const whole = await search('?districts=kentron&limit=50');
+    expect(first.items).toHaveLength(2);
+    expect(first.total).toBe(whole.items.length);
+    expect(second.total).toBe(first.total);
+
+    expect(await search('?priceMin=99999999999')).toEqual({
+      items: [],
+      nextCursor: null,
+      total: 0,
+    });
   });
 
   it('sorts by price and walks every page exactly once with the cursor', async () => {

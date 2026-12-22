@@ -2,7 +2,7 @@ import type { ValuationQuote } from '@smartestate/contracts';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrentLocale } from '../../../shared/i18n/I18nProvider.js';
-import { formatAmd, formatNumber } from '../../../shared/i18n/formatters.js';
+import { formatAmd, formatDate, formatNumber } from '../../../shared/i18n/formatters.js';
 import { Badge, Heading, Text } from '../../../shared/ui/index.js';
 
 export interface QuoteVerdictProps {
@@ -157,7 +157,7 @@ export function QuoteVerdict({ quote, onRestart }: QuoteVerdictProps): JSX.Eleme
       <Text size="xs" tone="muted">
         {t('valuation:model', {
           version: quote.modelVersion,
-          date: new Date(quote.calculatedAt).toLocaleDateString(locale),
+          date: formatDate(quote.calculatedAt, locale),
         })}
       </Text>
 

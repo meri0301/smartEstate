@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { SaveButton } from '../../features/favorites/index.js';
 import {
   ListingAttributes,
   ListingGallery,
@@ -108,6 +109,7 @@ export function ListingDetailPage(): JSX.Element {
           <Text as="span" tone="muted">
             {t('listings:pricePerSqm', { price: formatAmd(data.pricePerSqmAmd, locale) })}
           </Text>
+          <SaveButton listing={data} />
         </div>
 
         <Text size="sm" tone="muted">

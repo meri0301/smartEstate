@@ -9,7 +9,7 @@
  *
  * Pure, so the labelling and the removal can be tested without rendering.
  */
-import type { ParsedFilters } from '@smartestate/contracts';
+import type { HybridFilters, ParsedFilters } from '@smartestate/contracts';
 import { EMPTY_FILTERS, type ListingFilterValues } from './filters.js';
 
 export interface FilterChip {
@@ -133,6 +133,8 @@ export function toChips(values: ListingFilterValues, labels: ChipLabels): Filter
   for (const flag of [
     'hasElevator',
     'hasParking',
+    'noElevator',
+    'noParking',
     'docsVerified',
     'excludeGroundFloor',
     'excludeTopFloor',
@@ -177,25 +179,26 @@ export function applyParsedFilters(
     excludeTopFloor: parsed.excludeTopFloor ?? false,
     hasElevator: parsed.hasElevator ?? false,
     hasParking: parsed.hasParking ?? false,
+    noElevator: parsed.hasElevator === false,
+    noParking: parsed.hasParking === false,
   };
 }
 
 /**
- * The filters as the sentence search understands them.
+ * The filters as the sentence search takes them.
  *
- * The inverse of `applyParsedFilters`, and a narrowing: the panel can express
- * things a sentence cannot — a map rectangle, a construction year, verified
- * documents — and those stay behind. Sending them would be sending the ranking
- * constraints it has no field for and would quietly drop anyway.
+ * The inverse of `applyParsedFilters`, and wider: a map rectangle, a
+ * construction year and verified documents are nothing a sentence can set, but
+ * they show as chips beside one and so have to hold for its results too.
  *
  * Empty arrays and false flags are omitted rather than sent, so "no preference"
  * reaches the server as an absent field and not as an empty list that reads like
  * "none of these".
  */
-export function toParsedFilters(values: ListingFilterValues): ParsedFilters {
-  const filters: ParsedFilters = {};
+export function toHybridFilters(values: ListingFilterValues): HybridFilters {
+  const filters: HybridFilters = {};
   const number = (
-    key: 'priceMin' | 'priceMax' | 'roomsMin' | 'roomsMax' | 'areaMin' | 'areaMax',
+    key: 'priceMin' | 'priceMax' | 'roomsMin' | 'roomsMax' | 'areaMin' | 'areaMax' | 'yearMin',
   ): void => {
     const value = values[key];
     if (value !== undefined) {
@@ -208,6 +211,7 @@ export function toParsedFilters(values: ListingFilterValues): ParsedFilters {
   number('roomsMax');
   number('areaMin');
   number('areaMax');
+  number('yearMin');
 
   if (values.districts.length > 0) {
     filters.districts = values.districts;
@@ -218,11 +222,18 @@ export function toParsedFilters(values: ListingFilterValues): ParsedFilters {
   if (values.conditions.length > 0) {
     filters.conditions = values.conditions;
   }
-  if (values.hasElevator) {
-    filters.hasElevator = true;
+  if (values.hasElevator || values.noElevator) {
+    filters.hasElevator = values.hasElevator;
   }
-  if (values.hasParking) {
-    filters.hasParking = true;
+  if (values.hasParking || values.noParking) {
+    filters.hasParking = values.hasParking;
+  }
+  if (values.docsVerified) {
+    filters.docsVerified = true;
+  }
+  if (values.bbox !== undefined) {
+    const [minLon = 0, minLat = 0, maxLon = 0, maxLat = 0] = values.bbox.split(',').map(Number);
+    filters.bbox = { minLon, minLat, maxLon, maxLat };
   }
   if (values.excludeGroundFloor) {
     filters.excludeGroundFloor = true;

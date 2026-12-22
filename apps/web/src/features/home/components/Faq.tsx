@@ -34,7 +34,7 @@ export function Faq(): JSX.Element {
   const accuracy = useModelAccuracy();
 
   return (
-    <section id={FAQ_ID} aria-labelledby={HEADING_ID} className="mt-16 scroll-mt-8 md:mt-20">
+    <section id={FAQ_ID} aria-labelledby={HEADING_ID} className="mt-16 scroll-mt-24 md:mt-20">
       <Heading as="h2" size="md" id={HEADING_ID}>
         {t('faq.title')}
       </Heading>

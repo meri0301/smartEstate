@@ -21,6 +21,12 @@ export const DEFAULT_SORT: ListingSort = 'published_desc';
 /** Result cards per request. Large enough to fill a wide grid, small enough to stay quick. */
 export const PAGE_SIZE = 24;
 
+/** The most rooms the API will be asked for. */
+export const MAX_ROOMS = 10;
+
+/** The earliest construction year the API accepts. */
+export const EARLIEST_YEAR = 1850;
+
 /** Slugs are supplied by the API; the shape check keeps a hand-edited URL from reaching it. */
 const SLUG = /^[a-z][a-z0-9-]{1,40}$/;
 
@@ -38,6 +44,9 @@ export interface ListingFilterValues {
   conditions: Condition[];
   hasElevator: boolean;
   hasParking: boolean;
+  /** "Without a lift", which only a typed sentence asks for; the panel has no control for it. */
+  noElevator: boolean;
+  noParking: boolean;
   docsVerified: boolean;
   excludeGroundFloor: boolean;
   excludeTopFloor: boolean;
@@ -59,6 +68,8 @@ export const EMPTY_FILTERS: ListingFilterValues = {
   conditions: [],
   hasElevator: false,
   hasParking: false,
+  noElevator: false,
+  noParking: false,
   docsVerified: false,
   excludeGroundFloor: false,
   excludeTopFloor: false,
@@ -89,6 +100,20 @@ function positiveNumber(raw: string | null): number | undefined {
   }
   const value = Number(raw);
   return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Drops a value outside what the API accepts, which it would answer with an error. */
+function within(
+  value: number | undefined,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): number | undefined {
+  return value !== undefined && value >= min && value <= max ? value : undefined;
+}
+
+/** An upper end below the lower one is dropped: no listing could satisfy both. */
+function upperEnd(max: number | undefined, min: number | undefined): number | undefined {
+  return max !== undefined && min !== undefined && max < min ? undefined : max;
 }
 
 function flag(raw: string | null): boolean {
@@ -126,23 +151,28 @@ const isSlug = (value: string): value is string => SLUG.test(value);
 export function parseFilters(params: URLSearchParams): ListingFilterValues {
   const sort = params.get('sort');
   const bbox = params.get('bbox');
+  const priceMin = within(positiveInt(params.get('priceMin')), 1);
+  const roomsMin = within(positiveInt(params.get('roomsMin')), 1, MAX_ROOMS);
+  const areaMin = positiveNumber(params.get('areaMin'));
   return {
     sort:
       sort !== null && (LISTING_SORTS as readonly string[]).includes(sort)
         ? (sort as ListingSort)
         : DEFAULT_SORT,
-    priceMin: positiveInt(params.get('priceMin')),
-    priceMax: positiveInt(params.get('priceMax')),
-    roomsMin: positiveInt(params.get('roomsMin')),
-    roomsMax: positiveInt(params.get('roomsMax')),
-    areaMin: positiveNumber(params.get('areaMin')),
-    areaMax: positiveNumber(params.get('areaMax')),
-    yearMin: positiveInt(params.get('yearMin')),
+    priceMin,
+    priceMax: upperEnd(within(positiveInt(params.get('priceMax')), 1), priceMin),
+    roomsMin,
+    roomsMax: upperEnd(within(positiveInt(params.get('roomsMax')), 1, MAX_ROOMS), roomsMin),
+    areaMin,
+    areaMax: upperEnd(positiveNumber(params.get('areaMax')), areaMin),
+    yearMin: within(positiveInt(params.get('yearMin')), EARLIEST_YEAR),
     districts: list(params.get('districts'), isSlug),
     buildingTypes: list(params.get('buildingTypes'), isBuildingType),
     conditions: list(params.get('conditions'), isCondition),
     hasElevator: flag(params.get('hasElevator')),
     hasParking: flag(params.get('hasParking')),
+    noElevator: params.get('hasElevator') === 'false',
+    noParking: params.get('hasParking') === 'false',
     docsVerified: flag(params.get('docsVerified')),
     excludeGroundFloor: flag(params.get('excludeGroundFloor')),
     excludeTopFloor: flag(params.get('excludeTopFloor')),
@@ -187,6 +217,12 @@ export function toSearchParams(values: ListingFilterValues): URLSearchParams {
   setList('conditions', values.conditions);
   setFlag('hasElevator', values.hasElevator);
   setFlag('hasParking', values.hasParking);
+  if (values.noElevator && !values.hasElevator) {
+    params.set('hasElevator', 'false');
+  }
+  if (values.noParking && !values.hasParking) {
+    params.set('hasParking', 'false');
+  }
   setFlag('docsVerified', values.docsVerified);
   setFlag('excludeGroundFloor', values.excludeGroundFloor);
   setFlag('excludeTopFloor', values.excludeTopFloor);
