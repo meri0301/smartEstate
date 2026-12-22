@@ -87,12 +87,29 @@ export class QueryParserService {
         district.name.ru,
         district.name.en,
         district.slug.replace('-', ' '),
+        ...everydayNames(Object.values(district.name)),
       ],
     }));
     this.vocabulary = { value, expiresAt: now + VOCABULARY_TTL_MS };
     this.logger.log(`district vocabulary refreshed: ${String(value.length)} districts`);
     return value;
   }
+}
+
+/** Shortest half of a double name that identifies the district without the other half. */
+const MIN_EVERYDAY_NAME = 5;
+
+/**
+ * The halves of a double name, which is how people say them.
+ *
+ * Nobody looks for a flat in "Kanaker-Zeytun"; they look in Zeytun. Short halves
+ * are left out: "Nork" is part of two different districts.
+ */
+function everydayNames(names: readonly string[]): string[] {
+  return names
+    .filter((name) => name.includes('-'))
+    .flatMap((name) => name.split('-'))
+    .filter((part) => part.length >= MIN_EVERYDAY_NAME);
 }
 
 /**

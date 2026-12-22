@@ -14,6 +14,10 @@ const DISTRICTS: DistrictVocabulary[] = [
   { slug: 'kentron', names: ['Kentron', 'Կենտրոն', 'Кентрон'] },
   { slug: 'nor-nork', names: ['Nor Nork', 'Նոր Նորք', 'Нор Норк'] },
   { slug: 'avan', names: ['Avan', 'Ավան', 'Аван'] },
+  {
+    slug: 'malatia-sebastia',
+    names: ['Malatia-Sebastia', 'Մալաթիա-Սեբաստիա', 'Малатия-Себастия'],
+  },
 ];
 
 const parse = (query: string) => parseWithRules(query, DISTRICTS);
@@ -293,5 +297,139 @@ describe('a bound word belongs to one quantity', () => {
       priceMax: 90_000_000,
     });
     expect(result.filters.roomsMax).toBeUndefined();
+  });
+});
+
+describe('ranges', () => {
+  it.each([
+    ['from 40 to 60 million'],
+    ['between 40 and 60 million'],
+    ['40-60 million'],
+    ['40m – 60m'],
+    ['40 million to 60 million'],
+    ['от 40 до 60 млн'],
+    ['40-ից 60 միլիոն'],
+    ['40 միլիոնից մինչև 60 միլիոն'],
+    ['40 000 000 - 60 000 000 dram'],
+  ])('reads both ends of %s', (query) => {
+    const result = parse(query);
+    expect(result.filters).toEqual({ priceMin: 40_000_000, priceMax: 60_000_000 });
+    expect(result.unmapped).toEqual([]);
+  });
+
+  it.each(['2-3 rooms', '2 or 3 rooms', '2-3-комнатную', '2-3 սենյականոց', '2 կամ 3 սենյակ'])(
+    'reads both ends of %s',
+    (query) => {
+      expect(parse(query).filters).toEqual({ roomsMin: 2, roomsMax: 3 });
+    },
+  );
+
+  it('reads a range of floor areas', () => {
+    expect(parse('60-80 sq m').filters).toEqual({ areaMin: 60, areaMax: 80 });
+    expect(parse('от 60 до 80 кв. м').filters).toEqual({ areaMin: 60, areaMax: 80 });
+  });
+
+  it('does not make a range out of two different quantities', () => {
+    expect(parse('3 rooms to 60 million').filters).toMatchObject({ roomsMin: 3, roomsMax: 3 });
+  });
+});
+
+describe('a negation belongs to the word it stands before', () => {
+  it.each(['lift, not the first floor', 'с лифтом, не первый этаж', 'վերելակով, ոչ առաջին հարկ'])(
+    'keeps the lift in %s',
+    (query) => {
+      expect(parse(query).filters).toEqual({ hasElevator: true, excludeGroundFloor: true });
+    },
+  );
+
+  it.each([
+    ['not the ground or top floor'],
+    ['не первый и не последний этаж'],
+    ['кроме первого и последнего этажа'],
+    ['բացի առաջին և վերջին հարկից'],
+  ])('rules out both floors in %s', (query) => {
+    expect(parse(query).filters).toEqual({ excludeGroundFloor: true, excludeTopFloor: true });
+  });
+
+  it('does not stretch without over the next with', () => {
+    expect(parse('without parking with lift').filters).toEqual({
+      hasElevator: true,
+      hasParking: false,
+    });
+  });
+
+  it('never turns a refusal into a request', () => {
+    expect(parse('not in Avan').filters.districts).toBeUndefined();
+    expect(parse('not in Avan').unmapped).toContain('avan');
+    expect(parse('не панельный дом').filters.buildingTypes).not.toContain('PANEL');
+    expect(parse('не панельный дом').filters.buildingTypes).toHaveLength(5);
+  });
+});
+
+describe('limits as they are phrased', () => {
+  it.each([
+    ['no more than 60 million', { priceMax: 60_000_000 }],
+    ['не больше 60 млн', { priceMax: 60_000_000 }],
+    ['не дороже 60 млн', { priceMax: 60_000_000 }],
+    ['60 միլիոնից ցածր', { priceMax: 60_000_000 }],
+    ['ոչ ավելի, քան 60 մլն', { priceMax: 60_000_000 }],
+    ['more than 60 million', { priceMin: 60_000_000 }],
+    ['не менее 60 млн', { priceMin: 60_000_000 }],
+    ['60 միլիոնից բարձր', { priceMin: 60_000_000 }],
+    ['60 միլիոնից', { priceMin: 60_000_000 }],
+    ['առնվազն 3 սենյակ', { roomsMin: 3 }],
+    ['առնվազն 80 քմ', { areaMin: 80 }],
+    ['60 million at least 3 rooms', { priceMax: 60_000_000, roomsMin: 3 }],
+    ['budget 60', { priceMax: 60_000_000 }],
+    ['2 rooms budget 50 million', { roomsMin: 2, roomsMax: 2, priceMax: 50_000_000 }],
+    ['до 60 000 000', { priceMax: 60_000_000 }],
+    ['60.000.000', { priceMax: 60_000_000 }],
+    ['80м²', { areaMin: 80 }],
+  ])('%s', (query, filters) => {
+    expect(parse(query).filters).toEqual(filters);
+  });
+
+  it('does not pass a sum in another currency off as dram', () => {
+    expect(parse('under $100k')).toEqual({ filters: {}, unmapped: ['under', '100 k $'] });
+    expect(parse('100 000 долларов').filters).toEqual({});
+  });
+});
+
+describe('words with their endings', () => {
+  it.each([
+    ['двухкомнатную квартиру', { roomsMin: 2, roomsMax: 2 }],
+    ['3-комнатную', { roomsMin: 3, roomsMax: 3 }],
+    ['2-х комнатная', { roomsMin: 2, roomsMax: 2 }],
+    ['նորակառույց ավտոկայանատեղիով', { buildingTypes: ['NEW_BUILD'], hasParking: true }],
+    ['Ստալինյան շենք', { buildingTypes: ['STALINKA'] }],
+    ['Խրուշչովյան', { buildingTypes: ['KHRUSHCHYOVKA'] }],
+    ['в Аване', { districts: ['avan'] }],
+    ['Ավանում', { districts: ['avan'] }],
+    ['Նոր Նորքում', { districts: ['nor-nork'] }],
+    ['в Малатии-Себастии', { districts: ['malatia-sebastia'] }],
+  ])('%s', (query, filters) => {
+    expect(parse(query)).toEqual({ filters, unmapped: [] });
+  });
+});
+
+describe('every state of repair the filter panel offers', () => {
+  it.each([
+    ['needs renovation', 'NEEDS_REPAIR'],
+    ['требует ремонта', 'NEEDS_REPAIR'],
+    ['без ремонта', 'NEEDS_REPAIR'],
+    ['վերանորոգման կարիք ունի', 'NEEDS_REPAIR'],
+    ['dated renovation', 'OLD_RENOVATION'],
+    ['старый ремонт', 'OLD_RENOVATION'],
+    ['հին վերանորոգում', 'OLD_RENOVATION'],
+    ['good condition', 'GOOD'],
+    ['в хорошем состоянии', 'GOOD'],
+    ['լավ վիճակում', 'GOOD'],
+    ['European renovation', 'EURO_RENOVATION'],
+    ['newly renovated', 'EURO_RENOVATION'],
+    ['եվրովերանորոգված', 'EURO_RENOVATION'],
+    ['designer renovation', 'DESIGNER'],
+    ['дизайнерский ремонт', 'DESIGNER'],
+  ])('%s', (query, condition) => {
+    expect(parse(query)).toEqual({ filters: { conditions: [condition] }, unmapped: [] });
   });
 });
